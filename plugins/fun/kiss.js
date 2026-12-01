@@ -87,7 +87,7 @@ module.exports = {
 				optedOut = true;
 			}
 		})
-		const results = await searchGif(interaction.options.getBoolean("romantic") ? "romantic" : "platonic" + "anime kiss");
+		const results = await searchGif(interaction.options.getBoolean("romantic") ? "romantic anime kiss" : "platonic anime kiss");
 
 		if (!results) {
 			await interaction.reply({
