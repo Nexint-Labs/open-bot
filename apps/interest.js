@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const { log } = require('@nexint/lumina/core/log.mjs');
-const { getConfig } = require('@nexint/lumina/core/config');
+const { getConfig } = require('@nexint/lumina/core/getConfig');
 const Sequelize = require('sequelize');
 
 const { verbose } = getConfig("core/core");
