@@ -4,6 +4,8 @@
 > This is PRE-PRE-ALPHA SOFTWARE! While I can try to fix as many bugs as possible, I am not liable for any problems this server software has. Use at your own risk.
 >
 > PLEASE host your own instance of this bot! The main instance, while most backdoors are removed, may be unstable if many people try to use it.
+>
+> AI was used as an assistive tool to migrate OpenBot to the Lumina Framework, with minimal changes.
 
 # OpenBot
 
@@ -17,7 +19,7 @@ This is an open-source Discord bot. Join our discord server here: https://discor
 - Ban, Kick, Warn system
 - Custom logging (message logging, mod logging, bypass message logging)
 - Fun commands: Pat, hug (platonic), boop, and hello commands! (Additionally, secret silly commands are included)
-- Connects to Tenor's API (tenor commands will not work if tenor API does not exist)
+- Connects to Klipy's API
 - Join/Leave Support
 - Data Privacy support (opt in / opt out)
 - Utilizes SQlite databases
@@ -32,8 +34,7 @@ This is an open-source Discord bot. Join our discord server here: https://discor
 - Run either the included start.bat script or make your own and run it!
 
 ## Copyright / Bot Issues:
-- Contact business@nexint.org if there are any copyright issues in this bot, and I will try to resolve them as fast as I can. (Suggested method of communication!)
-- Alternate E-mail: Nexint@nexint.org
+- Contact business@nexint.oca if there are any copyright issues in this bot, and I will try to resolve them as fast as I can. (Suggested method of communication!)
 - Contact @Nexint on Discord for any questions about this bot, issues, and feedback. I'll reply as soon as I can!
 
 ## Additional notes:
