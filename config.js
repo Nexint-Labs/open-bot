@@ -47,7 +47,7 @@ module.exports = {
     botType: ActivityType.Listening,
     embedURL: "https://nexint.ca/", // credits me in the embed, leave this blank if you want no URL
     embedIconURL: "https://raw.githubusercontent.com/Nexints/Nexints.github.io/refs/heads/main/images/pfp.png", // more credit to me lol
-    footerText: "Nexint © 2025. Dev Build-v0.2.1.",
+    footerText: "Nexint © 2025.",
     warnColor: 0xFFFF00,
     delMsgColor: 0x000000,
     muteColor: 0xFF8000,
@@ -72,8 +72,8 @@ module.exports = {
     logFormat: `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}-${date.getHours()}-${date.getMinutes()}-${date.getSeconds()}`, // Log format of the bot
 
     // Do not change these. Used for version checking and updating.
-    version: "0.2.1",
-    versionID: 9,
+    version: "0.2.2",
+    versionID: 10,
     botChannel: "dev",
     fileCount: 55 // file count, if more files are added / removed the server detects the instance is modified
 }
