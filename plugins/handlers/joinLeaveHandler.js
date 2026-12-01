@@ -157,7 +157,10 @@ const channelMessage = async function (ids, member) {
 }
 
 module.exports = {
-    async execute() {
+    async execute(client) {
+        if(!client){
+            return;
+        }
         client.on("guildMemberAdd", async member => {
             const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
             const joinList = await join.findAll({

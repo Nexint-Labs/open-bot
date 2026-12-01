@@ -2,7 +2,10 @@ const { Collection, Events, MessageFlags } = require('discord.js');
 const { log } = require('@nexint/lumina/core/log.mjs');
 
 module.exports = {
-    async execute() {
+    async execute(client) {
+        if(!client){
+            return;
+        }
         client.on(Events.InteractionCreate, async interaction => {
 			if (!interaction.isChatInputCommand()) return;
 			const command = client.commands.get(interaction.commandName);

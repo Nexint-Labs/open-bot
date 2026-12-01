@@ -17,5 +17,11 @@
   },
   "allowScripts": {
     "sqlite3@6.0.1": true
+  },
+  "imports": {
+    "#functions/*": "./functions/*.js",
+    "#config/*": "./config/*.js",
+    "#apps/*": "./apps/*.js",
+    "#preload/*": "./preload/*.js"
   }
 }

@@ -101,7 +101,10 @@ const bypassLogs = moderation.define('bypasslogs', {
 });
 
 module.exports = {
-    async execute() {
+    async execute(client) {
+        if(!client){
+            return;
+        }
         client.on("messageUpdate", async (oldMessage, newMessage) => {
             const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
