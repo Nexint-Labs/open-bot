@@ -26,7 +26,7 @@ module.exports = {
                 type: Sequelize.INTEGER,
             },
         });
-        
+
         const pat = fundb.define('pat', {
             userId: {
                 type: Sequelize.STRING,
@@ -70,11 +70,21 @@ module.exports = {
             },
         });
 
+        const kiss = fundb.define('kiss', {
+            userId: {
+                type: Sequelize.STRING,
+            },
+            kissedId: {
+                type: Sequelize.STRING,
+            },
+        });
+
         hugs.sync();
         pat.sync();
         hello.sync();
         boop.sync();
         notify.sync();
+        kiss.sync();
         log.info(`Fun DBs loaded!`);
     }
 }

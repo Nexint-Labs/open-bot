@@ -27,10 +27,10 @@ module.exports = {
         Partials.Message
     ],
 
-    botActivity: "OpenBot :)",
+    botActivity: "@Nexint on YT!",
     botStatus: "online",
-    botURL: "", // Bot's URL for streaming. Automatically credits me if the botType is streaming!
-    botType: ActivityType.Playing,
+    botURL: "https://twitch.tv/nexints", // Bot's URL for streaming. Automatically credits me if the botType is streaming!
+    botType: ActivityType.Listening,
     footerText: `${appName} © ${date.getFullYear()}. · By @${devName}`,
     inviteChannelID: process.env.INVITE_CHANNEL_ID ?? "", // Optional
 }
