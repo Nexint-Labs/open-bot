@@ -1,3 +1,6 @@
+
+const { log } = require('@nexint/lumina/core/log.mjs');
+
 module.exports = {
     async execute() {
 
@@ -193,7 +196,7 @@ module.exports = {
         await leave.sync();
         await bypassLogs.sync();
         const deletedMessages = await messages.truncate()
-        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${deletedMessages} messages deleted!`);
+        log.info(`${deletedMessages} messages deleted!`);
     }
 }
 

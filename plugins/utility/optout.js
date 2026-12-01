@@ -1,4 +1,5 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { log } = require('@nexint/lumina/core/log.mjs');
 
 const Sequelize = require('sequelize');
 
@@ -238,12 +239,12 @@ module.exports = {
                 content: "Opted out from data collection! - Note that your ID is still stored to opt you out.\n\n-# Certain services will not work for you. Moderation functions and notification settings in this bot still require your username and / or ID.",
                 flags: MessageFlags.Ephemeral
             });
-            console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${interaction.user.id} has opted out.`);
+            log.info(`${interaction.user.id} has opted out.`);
         }
         catch (error) {
             if (error.name === 'SequelizeUniqueConstraintError') {
                 await interaction.editReply({ content: "Already opted out.", flags: MessageFlags.Ephemeral });
-                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${interaction.user.id} has already opted out.`);
+                log.info(`${interaction.user.id} has already opted out.`);
                 return
             }
             throw error;

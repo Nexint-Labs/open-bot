@@ -1,5 +1,5 @@
 const { InteractionContextType, SlashCommandBuilder, PermissionFlagsBits, PermissionsBitField, MessageFlags } = require('discord.js');
-
+const { log } = require('@nexint/lumina/core/log.mjs');
 const Sequelize = require('sequelize');
 
 const devdb = new Sequelize('database', 'user', 'password', {
@@ -267,7 +267,7 @@ module.exports = {
                                         })
                                         if (disabled) {
                                             await interaction.reply({ content: "Updates are already enabled for this channel here.", flags: MessageFlags.Ephemeral });
-                                            console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but updates are already enabled here.`);
+                                            log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but updates are already enabled here.`);
                                             return;
                                         }
                                         await updates.create({
@@ -276,16 +276,16 @@ module.exports = {
                                             type: "channel",
                                         });
                                         await interaction.reply("Enabled updates here for channel " + interaction.options.getString('channel') + "!");
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) has enabled updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                        log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) has enabled updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                     } else {
                                         await interaction.reply("This bot doesn't have permission to perform this action in this channel.");
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [WARN] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but the bot can't view or send messages here.`);
+                                        log.warn(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but the bot can't view or send messages here.`);
                                     }
 
                                 }
                                 catch (error) {
                                     await interaction.reply("Something went wrong. Error: " + error);
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] An error happened while trying to enable updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`). Error message: ${error}`);
+                                    log.error(`An error happened while trying to enable updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`). Error message: ${error}`);
                                 }
                                 break;
                             case "disable":
@@ -298,12 +298,12 @@ module.exports = {
 
                                 if (!rowCount) {
                                     await interaction.reply({ content: "Updates are already disabled.", flags: MessageFlags.Ephemeral });
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling update channel ${interaction.options.getString('channel')} in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but updates are already disabled here.`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling update channel ${interaction.options.getString('channel')} in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but updates are already disabled here.`);
                                     return;
                                 }
 
                                 await interaction.reply("Disabled updates here for the channel " + interaction.options.getString('channel') + ".");
-                                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) disabled update channel ${interaction.options.getString('channel')} in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) disabled update channel ${interaction.options.getString('channel')} in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 break;
                         }
                         break;
@@ -318,12 +318,12 @@ module.exports = {
 
                                 if (!rowCount) {
                                     await interaction.reply({ content: "Links are already enabled here.", flags: MessageFlags.Ephemeral });
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling links in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but links are already enabled here.`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling links in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but links are already enabled here.`);
                                     return;
                                 }
 
                                 await interaction.reply("Links are now enabled.");
-                                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) enabled links in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) enabled links in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 break;
                             case "disable":
                                 try {
@@ -334,14 +334,14 @@ module.exports = {
                                     if (interaction.channel.permissionsFor(interaction.guild.members.me).has(['ManageMessages'], true) == false && interaction.channel.permissionsFor(interaction.guild.members.me).has(['ViewChannel', 'SendMessages'], true)) {
                                         await interaction.channel.send({ content: "-# Please give me permissions to disable links! I need the permission \"Manage Messages\"." });
                                     };
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) disabled links in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) disabled links in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 } catch (error) {
                                     if (error.name === 'SequelizeUniqueConstraintError') {
                                         await interaction.reply({ content: "Links are already disabled here.", flags: MessageFlags.Ephemeral });
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling links in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but links are already disabled here.`);
+                                        log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling links in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but links are already disabled here.`);
                                         return;
                                     }
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling links in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
+                                    log.error(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling links in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
                                 }
                                 break;
                         }
@@ -357,12 +357,12 @@ module.exports = {
 
                                 if (!rowCount) {
                                     await interaction.reply({ content: "Invites are already enabled here.", flags: MessageFlags.Ephemeral });
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling invites in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but invites are already enabled here.`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling invites in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but invites are already enabled here.`);
                                     return;
                                 }
 
                                 await interaction.reply("Invites are now enabled.");
-                                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) enabled invites in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) enabled invites in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 break;
                             case "disable":
                                 try {
@@ -373,14 +373,14 @@ module.exports = {
                                     if (interaction.channel.permissionsFor(interaction.guild.members.me).has(['ManageMessages'], true) == false && interaction.channel.permissionsFor(interaction.guild.members.me).has(['ViewChannel', 'SendMessages'], true)) {
                                         await interaction.channel.send({ content: "-# Please give me permissions to disable links and invites! I need the permission \"Manage Messages\"." });
                                     };
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) disabled invites in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) disabled invites in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 } catch (error) {
                                     if (error.name === 'SequelizeUniqueConstraintError') {
                                         await interaction.reply({ content: "Invites are already disabled here.", flags: MessageFlags.Ephemeral });
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling invites in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but invites are already disabled here.`);
+                                        log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling invites in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but invites are already disabled here.`);
                                         return;
                                     }
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling invites in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
+                                    log.error(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling invites in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
                                 }
                                 break;
                         }
@@ -393,17 +393,17 @@ module.exports = {
                                         channelId: interaction.channelId,
                                     });
                                     await interaction.reply("Logging is now enabled in this channel, for the server.");
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) enabled logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) enabled logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                     if (interaction.channel.permissionsFor(interaction.guild.members.me).has(['ManageMessages'], true) == false && interaction.channel.permissionsFor(interaction.guild.members.me).has(['ViewChannel', 'SendMessages'], true)) {
                                         await interaction.channel.send({ content: "-# Please give me permissions to disable links and invites! I need the permission \"Manage Messages\"." });
                                     };
                                 } catch (error) {
                                     if (error.name === 'SequelizeUniqueConstraintError') {
                                         await interaction.reply({ content: "Logging is already enabled here.", flags: MessageFlags.Ephemeral });
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already enabled here.`);
+                                        log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already enabled here.`);
                                         return;
                                     }
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
+                                    log.error(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
                                 }
                                 break;
                             case "disable":
@@ -414,11 +414,11 @@ module.exports = {
                                 });
                                 if (!rowCount) {
                                     await interaction.reply({ content: "Logging is already disabled here.", flags: MessageFlags.Ephemeral });
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already disabled here.`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already disabled here.`);
                                     return;
                                 }
                                 await interaction.reply({ content: "Logging is now disabled." });
-                                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) disabled logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) disabled logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 break;
                         }
                         break;
@@ -430,17 +430,17 @@ module.exports = {
                                         channelId: interaction.channelId,
                                     });
                                     await interaction.reply("Mod logging is now enabled in this channel, for the server.");
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) enabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) enabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                     if (interaction.channel.permissionsFor(interaction.guild.members.me).has(['ManageMessages'], true) == false && interaction.channel.permissionsFor(interaction.guild.members.me).has(['ViewChannel', 'SendMessages'], true)) {
                                         await interaction.channel.send({ content: "-# Please give me permissions to disable links and invites! I need the permission \"Manage Messages\"." });
                                     };
                                 } catch (error) {
                                     if (error.name === 'SequelizeUniqueConstraintError') {
                                         await interaction.reply({ content: "Mod logging is already enabled here.", flags: MessageFlags.Ephemeral });
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already enabled here.`);
+                                        log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already enabled here.`);
                                         return;
                                     }
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
+                                    log.error(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
                                 }
                                 break;
                             case "disable":
@@ -451,11 +451,11 @@ module.exports = {
                                 });
                                 if (!rowCount) {
                                     await interaction.reply({ content: "Mod logging is already disabled here.", flags: MessageFlags.Ephemeral });
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already disabled here.`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already disabled here.`);
                                     return;
                                 }
                                 await interaction.reply({ content: "Mod logging is now disabled." });
-                                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) disabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) disabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 break;
                         }
                         break;
@@ -469,14 +469,14 @@ module.exports = {
                                         serverId: interaction.guild.id
                                     });
                                     await interaction.reply("Join messages are now enabled in this channel.\n\nJoin message: " + interaction.options.getString('message'));
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) enabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) enabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 } catch (error) {
                                     if (error.name === 'SequelizeUniqueConstraintError') {
                                         await interaction.reply({ content: "Join messages are already enabled here.", flags: MessageFlags.Ephemeral });
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already enabled here.`);
+                                        log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already enabled here.`);
                                         return;
                                     }
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
+                                    log.error(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
                                 }
                                 break;
                             case "disable":
@@ -487,11 +487,11 @@ module.exports = {
                                 });
                                 if (!rowCount) {
                                     await interaction.reply({ content: "Join messages are already disabled here.", flags: MessageFlags.Ephemeral });
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already disabled here.`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already disabled here.`);
                                     return;
                                 }
                                 await interaction.reply({ content: "Join messages are now disabled." });
-                                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) disabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) disabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 break;
                         }
                         break;
@@ -506,14 +506,14 @@ module.exports = {
                                         serverId: interaction.guild.id
                                     });
                                     await interaction.reply("Leave messages are now enabled in this channel.\n\nLeave message: " + interaction.options.getString('message'));
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) enabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) enabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 } catch (error) {
                                     if (error.name === 'SequelizeUniqueConstraintError') {
                                         await interaction.reply({ content: "Leave messages are already enabled here.", flags: MessageFlags.Ephemeral });
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already enabled here.`);
+                                        log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already enabled here.`);
                                         return;
                                     }
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
+                                    log.error(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but something seriously wrong happened. Error: \'${error}\'`);
                                 }
                                 break;
                             case "disable":
@@ -524,11 +524,11 @@ module.exports = {
                                 });
                                 if (!rowCount) {
                                     await interaction.reply({ content: "Leave messages are already disabled here.", flags: MessageFlags.Ephemeral });
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already disabled here.`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but logging is already disabled here.`);
                                     return;
                                 }
                                 await interaction.reply({ content: "Leave messages are now disabled." });
-                                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) disabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) disabled mod logging in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 break;
                         }
                         break;
@@ -544,12 +544,12 @@ module.exports = {
                                     });
 
                                     if (!rowCount) {
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried allowing all words in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but there is no blacklist.`);
+                                        log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried allowing all words in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but there is no blacklist.`);
                                         await interaction.reply({ content: "All words have already been allowed.", flags: MessageFlags.Ephemeral });
                                         return;
                                     }
                                     await interaction.reply("All words have been enabled.");
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) allowed all words in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) allowed all words in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 } else {
                                     rowCount = await blacklist.destroy({
                                         where: {
@@ -560,11 +560,11 @@ module.exports = {
 
                                     if (!rowCount) {
                                         await interaction.reply({ content: "The word has already been allowed", flags: MessageFlags.Ephemeral });
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried allowing the word "${interaction.options.getString('word')}" in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but the word is already allowed.`);
+                                        log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried allowing the word "${interaction.options.getString('word')}" in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but the word is already allowed.`);
                                         return;
                                     }
                                     await interaction.reply("The word " + interaction.options.getString('word') + " has been enabled.");
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) allowed the word "${interaction.options.getString('word')}" in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) allowed the word "${interaction.options.getString('word')}" in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                                 }
 
                                 break;
@@ -572,7 +572,7 @@ module.exports = {
                                 try {
                                     if (interaction.options.getString('word') === null) {
                                         await interaction.reply({ content: "Nothing has been done. No word has been specified.", flags: MessageFlags.Ephemeral });
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [WARN] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disallowing an unspecified word in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`). No action has been done.`);
+                                        log.warn(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disallowing an unspecified word in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`). No action has been done.`);
                                         return;
                                     }
                                     const blacklists = await blacklist.findAll({
@@ -588,7 +588,7 @@ module.exports = {
                                     })
                                     if (disabled) {
                                         await interaction.reply({ content: "The word has already been blacklisted.", flags: MessageFlags.Ephemeral });
-                                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling the word "${interaction.options.getString('word')}" in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but the word was already disabled.`);
+                                        log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling the word "${interaction.options.getString('word')}" in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but the word was already disabled.`);
                                         return;
                                     }
                                     if (interaction.options.getString('strict') == 'true') {
@@ -606,7 +606,7 @@ module.exports = {
                                     }
 
                                     await interaction.reply({ content: "The word has now been blacklisted." });
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) disabled the word "${interaction.options.getString('word')}" in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`). Strict? ${interaction.options.getString('strict')}`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) disabled the word "${interaction.options.getString('word')}" in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`). Strict? ${interaction.options.getString('strict')}`);
                                 }
                                 catch (error) {
 
@@ -644,7 +644,7 @@ module.exports = {
                                 })
                                 if (disabled) {
                                     await interaction.reply({ content: "Updates are already enabled for this channel here.", flags: MessageFlags.Ephemeral });
-                                    console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but updates are already enabled here.`);
+                                    log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried enabling updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but updates are already enabled here.`);
                                     return;
                                 }
                                 await updates.create({
@@ -653,7 +653,7 @@ module.exports = {
                                     type: "dms",
                                 });
                                 await interaction.reply("Enabled updates here for channel " + interaction.options.getString('channel') + "!");
-                                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) has enabled updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                                log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) has enabled updates for the update channel \`${interaction.options.getString('channel')}\` in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                             }
                             catch (error) {
                                 await interaction.reply("Something went wrong. Error: " + error);
@@ -668,12 +668,12 @@ module.exports = {
 
                             if (!rowCount) {
                                 await interaction.reply({ content: "Updates are already disabled.", flags: MessageFlags.Ephemeral });
-                                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling update channel ${interaction.options.getString('channel')} in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but updates are already disabled here.`);
+                                log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) tried disabling update channel ${interaction.options.getString('channel')} in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`), but updates are already disabled here.`);
                                 return;
                             }
 
                             await interaction.reply("Disabled updates here for all channels.");
-                            console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) disabled update channel ${interaction.options.getString('channel')} in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
+                            log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) disabled update channel ${interaction.options.getString('channel')} in the Discord channel \`${interaction.channelId}\` (\`${interaction.channel.name}\`).`);
                             break;
                     }
                     break;

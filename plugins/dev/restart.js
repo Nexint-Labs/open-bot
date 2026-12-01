@@ -1,5 +1,5 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
-
+const { log } = require('@nexint/lumina/core/log.mjs');
 const { devID, restart } = require('../../config.js');
 const { readline, spawn, exitHandler } = require('../../index.js');
 
@@ -16,13 +16,13 @@ module.exports = {
                 content: "Restarting bot!",
                 flags: MessageFlags.Ephemeral
             });
-            console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] User ${interaction.user.id} triggered a bot restart. Restarting now...`);
-            console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Restarting bot.');
-            console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Closing bot connections.');
+            log.info(`User ${interaction.user.id} triggered a bot restart. Restarting now...`);
+            log.info('Restarting bot.');
+            log.info('Closing bot connections.');
             client.destroy();
-            console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Closing console access.');
+            log.info('Closing console access.');
             readline.close();
-            console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Preparing the new process.');
+            log.info('Preparing the new process.');
             const child = spawn(restart, [''], {
                 detatched: true,
                 shell: true

@@ -1,3 +1,4 @@
+const { log } = require('@nexint/lumina/core/log.mjs');
 module.exports = {
     async execute() {
 
@@ -92,7 +93,7 @@ module.exports = {
         balance.sync();
         bank.sync();
         miscinfo.sync();
-        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Currency DBs loaded!`);
+        log.info(`Currency DBs loaded!`);
     }
 }
 

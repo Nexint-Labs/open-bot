@@ -1,5 +1,5 @@
 const { SlashCommandBuilder, MessageFlags, PermissionsBitField } = require('discord.js');
-
+const { log } = require('@nexint/lumina/core/log.mjs');
 const { devID } = require('../../config.js');
 
 module.exports = {
@@ -29,13 +29,13 @@ module.exports = {
                     content: "Sent the message \"" + updateMessage + "\" to the channel " + interaction.options.getChannel('channel') + "!",
                     flags: MessageFlags.Ephemeral
                 });
-                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] User ${interaction.user.id} (${interaction.user.username}) sent the message ${updateMessage} in the channel ${interaction.options.getChannel('channel')}!`);
+                log.info(`User ${interaction.user.id} (${interaction.user.username}) sent the message ${updateMessage} in the channel ${interaction.options.getChannel('channel')}!`);
             } else {
                 await interaction.reply({
                     content: "You or I don't have permissions to send messages as the bot here.",
                     flags: MessageFlags.Ephemeral
                 });
-                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] User ${interaction.user.id} (${interaction.user.username}) tried sending the message ${updateMessage} in the channel ${interaction.options.getChannel('channel')}, but either the bot owner or the bot itself doesn't have permission!`);
+                log.info(`User ${interaction.user.id} (${interaction.user.username}) tried sending the message ${updateMessage} in the channel ${interaction.options.getChannel('channel')}, but either the bot owner or the bot itself doesn't have permission!`);
             }
 
         } else {

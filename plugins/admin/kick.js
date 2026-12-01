@@ -1,5 +1,6 @@
 const { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, PermissionsBitField, MessageFlags, EmbedBuilder } = require('discord.js');
 const Sequelize = require('sequelize');
+const { log } = require('@nexint/lumina/core/log.mjs');
 const { embedURL, embedIconURL, footerText, devID, kickColor, infoColor } = require('../../config.js');
 const moderation = new Sequelize('database', 'user', 'password', {
 	host: 'localhost',
@@ -121,7 +122,7 @@ module.exports = {
 						}
 						guildMember.kick({ reason: kickReason });
 						await interaction.reply({ content: `Kicked member "${guildMember.user.username}" for reason ${kickReason}`, flags: MessageFlags.Ephemeral });
-						console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) kicked ${guildMember.user.username} (${interaction.options.getString('id')}).`);
+						log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) kicked ${guildMember.user.username} (${interaction.options.getString('id')}).`);
 					}
 				} else {
 					await interaction.reply({ content: `I don't have permission to kick ${guildMember.user.username}`, flags: MessageFlags.Ephemeral });

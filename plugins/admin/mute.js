@@ -1,5 +1,6 @@
 const { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, PermissionsBitField, MessageFlags, EmbedBuilder } = require('discord.js');
 const Sequelize = require('sequelize');
+const { log } = require('@nexint/lumina/core/log.mjs');
 const { embedURL, embedIconURL, footerText, devID, muteColor, infoColor } = require('../../config.js');
 const { calcDuration } = require('../../functions/duration.js')
 const moderation = new Sequelize('database', 'user', 'password', {
@@ -116,7 +117,7 @@ module.exports = {
 						let durationTime = interaction.options.getInteger('duration');
 						let durationUnit = interaction.options.getString('unit');
 						const duration = await calcDuration(durationTime, durationUnit);
-						console.log(duration);
+						log.info(duration);
 						if (duration > (24 * 60 * 60 * 28)) {
 							await interaction.reply({ content: `The duration of ${durationTime}${durationUnit} is too long.`, flags: MessageFlags.Ephemeral })
 						}
@@ -181,7 +182,7 @@ module.exports = {
 						}
 						guildMember.timeout(duration * 1000);
 						await interaction.reply({ content: `Muted member "${guildMember.user.username}" for ${durationTime}${durationUnit} for reason ${muteReason}`, flags: MessageFlags.Ephemeral });
-						console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) muted ${guildMember.user.username} (${interaction.options.getString('id')}).`);
+						log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) muted ${guildMember.user.username} (${interaction.options.getString('id')}).`);
 					}
 				} else {
 					await interaction.reply({ content: `I don't have permission to mute ${guildMember.user.username}`, flags: MessageFlags.Ephemeral });

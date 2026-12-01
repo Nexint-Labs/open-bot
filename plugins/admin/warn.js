@@ -1,5 +1,6 @@
 const { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, PermissionsBitField, MessageFlags, EmbedBuilder } = require('discord.js');
 const Sequelize = require('sequelize');
+const { log } = require('@nexint/lumina/core/log.mjs');
 const { embedURL, embedIconURL, footerText, devID, warnColor, infoColor } = require('../../config.js');
 const moderation = new Sequelize('database', 'user', 'password', {
 	host: 'localhost',
@@ -148,7 +149,7 @@ module.exports = {
 						return;
 					}
 					await interaction.reply({ content: `Warned member "${guildMember.user.username}" for reason: ${warnReason}`, flags: MessageFlags.Ephemeral });
-					console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] The user \`${interaction.user.id}\` (${interaction.user.username}) warned ${guildMember.user.username} (${interaction.options.getString('id')}).`);
+					log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) warned ${guildMember.user.username} (${interaction.options.getString('id')}).`);
 				} else {
 					await interaction.reply({ content: `Reason is too long. Please shorten your reason!`, flags: MessageFlags.Ephemeral });
 				}

@@ -1,8 +1,8 @@
-const { version, versionID, botChannel } = require('../../config.js');
-const { latestVersion } = require('../../index.js');
+const { version, versionID, botChannel } = require('../config.js');
+const { latestVersion } = require('../index.js');
 
 const Sequelize = require('sequelize');
-
+const { log } = require('@nexint/lumina/core/log.mjs');
 const devdb = new Sequelize('database', 'user', 'password', {
     host: 'localhost',
     dialect: 'sqlite',
@@ -74,7 +74,7 @@ module.exports = {
                     content: "console" + " : " + sentMessage,
                     author: "console"
                 });
-                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Sent ${sentMessage}as the bot to channel ${updateChannel}! (${channels} servers contacted)!`);
+                log.info(`Sent ${sentMessage}as the bot to channel ${updateChannel}! (${channels} servers contacted)!`);
                 return true;
             case "/print": // Prints various things. This mostly serves as a developer command.
                 let print;
@@ -84,31 +84,31 @@ module.exports = {
                 switch (print) {
                     case "v":
                     case 'version':
-                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Printing the version`);
-                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${version} (Version ID: ${versionID}) / Latest version ID: ${latestVersion}.`);
+                        log.info(`Printing the version`);
+                        log.info(`${version} (Version ID: ${versionID}) / Latest version ID: ${latestVersion}.`);
                         if (latestVersion > versionID) {
-                            console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${latestVersion - versionID} commits behind.`);
+                            log.info(`${latestVersion - versionID} commits behind.`);
                         } else if (latestVersion == 0) {
-                            console.log("[" + DateFormatter.format(Date.now()) + `] [WARN] The bot can't check for updates!`);
+                            log.warn(`The bot can't check for updates!`);
                         } else if (latestVersion < versionID) {
-                            console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${versionID - latestVersion} commits ahead.`);
+                            log.info(`${versionID - latestVersion} commits ahead.`);
                         } else {
-                            console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Running the latest version.`);
+                            log.info(`Running the latest version.`);
                         }
-                        console.log("[" + DateFormatter.format(Date.now()) + '] [INFO]', '\x1b[36m--------------------- Nex 2025 ---------------------\x1b[0m');
+                        log.info('\x1b[36m--------------------- Nex 2025 ---------------------\x1b[0m');
                         break;
                     case "b":
                     case 'build':
-                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Printing the build!`);
-                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] v${version}-${botChannel}.`);
-                        console.log("[" + DateFormatter.format(Date.now()) + '] [INFO]', '\x1b[36m--------------------- Nex 2025 ---------------------\x1b[0m');
+                        log.info(`Printing the build!`);
+                        log.info(`v${version}-${botChannel}.`);
+                        log.info('\x1b[36m--------------------- Nex 2025 ---------------------\x1b[0m');
                         break;
                     default:
-                        console.log("[" + DateFormatter.format(Date.now()) + `] [WARN] Not a valid argument.`);
-                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Valid arguments:`);
-                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] version - prints version info`);
-                        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] build - prints bot build`);
-                        console.log("[" + DateFormatter.format(Date.now()) + '] [INFO]', '\x1b[36m--------------------- Nex 2025 ---------------------\x1b[0m');
+                        log.warn(`Not a valid argument.`);
+                        log.info(`Valid arguments:`);
+                        log.info(`version - prints version info`);
+                        log.info(`build - prints bot build`);
+                        log.info('\x1b[36m--------------------- Nex 2025 ---------------------\x1b[0m');
                 }
                 return true;
             default:

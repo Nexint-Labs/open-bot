@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-
+const { log } = require('@nexint/lumina/core/log.mjs');
 const Sequelize = require('sequelize');
 
 const currency = new Sequelize('database', 'user', 'password', {
@@ -49,7 +49,7 @@ module.exports = {
                     element.save();
                 });
                 if(verbose){
-                    console.log("[" + DateFormatter.format(Date.now()) + '] [INFO] Interest accumilated for all members.');
+                    log.info('Interest accumilated for all members.');
                 }
             }
             await delay(60000);

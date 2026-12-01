@@ -2,6 +2,7 @@ const Sequelize = require('sequelize');
 const { chatLog } = require('../../index.js')
 const { autoModAPI, autoModAPIToken, clientId, spamDelete, spamLog, spamDelay, spamWarn, embedURL, embedIconURL, spamWarnReason, footerText, warnColor, delMsgColor } = require('../../config.js');
 const { EmbedBuilder, PermissionsBitField } = require('discord.js');
+const { log } = require('@nexint/lumina/core/log.mjs');
 const moderation = new Sequelize('database', 'user', 'password', {
     host: 'localhost',
     dialect: 'sqlite',
@@ -131,7 +132,7 @@ module.exports = {
                 if (optedOut) {
                     redacted = "(Redacted)"
                 }
-                console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] ${redacted} (${msg.channelId}): ${msg.content}${replied}`);
+                log.info(`${redacted} (${msg.channelId}): ${msg.content}${replied}`);
             }
 
             // Server-side message logging functionality!
@@ -163,7 +164,7 @@ module.exports = {
                         loggedChannelID = loggedChannel.channelId;
                     }
                 } catch {
-                    console.log(loggedChannel.channelId);
+                    log.info(loggedChannel.channelId);
                     await logging.destroy({
                         where: {
                             channelId: loggedChannel.channelId,
@@ -332,14 +333,14 @@ module.exports = {
                                         await modChannel.send({ embeds: [inviteDeleteEmbed] });
                                     }
                                     if (channel.permissionsFor(channel.guild.members.me).has(['ManageMessages'], true)) {
-                                        // console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] User \`${msg.author.id}\` (${msg.author.username}) tried sending a ${linkOrMessage} in the channel \`${channel.id}\` (${channel.name}). The ${linkOrMessage} was: \`${msg.content}\`.`);
+                                        // log.info(`User \`${msg.author.id}\` (${msg.author.username}) tried sending a ${linkOrMessage} in the channel \`${channel.id}\` (${channel.name}). The ${linkOrMessage} was: \`${msg.content}\`.`);
                                         await msg.delete();
                                         botMessage = await msg.channel.send(`${msg.author}, ${linkOrMessageCaps}s are not allowed here.`);
                                     } else {
                                         if (channel.permissionsFor(channel.guild.members.me).has(['ViewChannel', 'SendMessages'], true)) {
                                             botMessage = await msg.channel.send("I tried deleting a message here, but I have no permissions!\n-# This is typically caused by bad bot permissions. Please give me the \"Manage Messages\" permission to enable this!");
                                         }
-                                        // console.log("[" + DateFormatter.format(Date.now()) + `] [WARN] User \`${msg.author.id}\` (${msg.author.username}) tried sending a ${linkOrMessage} in the channel \`${channel.id}\` (${channel.name}), but the bot does not have the necessary permissions to delete or send messages. The link was: \`${msg.content}\`.`);
+                                        // log.warn(`User \`${msg.author.id}\` (${msg.author.username}) tried sending a ${linkOrMessage} in the channel \`${channel.id}\` (${channel.name}), but the bot does not have the necessary permissions to delete or send messages. The link was: \`${msg.content}\`.`);
                                         if (logged && logChannel.permissionsFor(channel.guild.members.me).has(['ViewChannel', 'SendMessages'], true)) {
                                             await logChannel.send(`[WARN] User \`${msg.author.id}\` (${msg.author.username}) tried sending a ${linkOrMessage} in the channel ${channel}, but the bot does not have the necessary permissions to delete messages. Please give me the \'Manage Messages\' permission to enable this! The link was: \`${msg.content}\`.`);
                                         }
@@ -383,14 +384,14 @@ module.exports = {
                                     await modChannel.send({ embeds: [inviteDeleteEmbed] });
                                 }
                                 if (channel.permissionsFor(channel.guild.members.me).has(['ManageMessages'], true)) {
-                                    // console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] User \`${msg.author.id}\` (${msg.author.username}) tried sending a blacklisted word in the channel \`${channel.id}\` (${channel.name}). The word was: \`${msg.content}\`.`);
+                                    // log.info(`User \`${msg.author.id}\` (${msg.author.username}) tried sending a blacklisted word in the channel \`${channel.id}\` (${channel.name}). The word was: \`${msg.content}\`.`);
                                     await msg.delete();
                                     botMessage = await msg.channel.send(`${msg.author}, This word is blacklisted.`);
                                 } else {
                                     if (channel.permissionsFor(channel.guild.members.me).has(['ViewChannel', 'SendMessages'], true)) {
                                         botMessage = await msg.channel.send("I tried deleting a message here, but I have no permissions!\n-# This is typically caused by bad bot permissions. Please give me the manage messages permission to enable this!");
                                     }
-                                    // console.log("[" + DateFormatter.format(Date.now()) + `] [WARN] User \`${msg.author.id}\` (${msg.author.username}) tried sending a blacklisted word in the channel \`${channel.id}\` (${channel.name}), but the bot does not have the necessary permissions to delete or send messages. The word was: \`${msg.content}\`.`);
+                                    // log.warn(`User \`${msg.author.id}\` (${msg.author.username}) tried sending a blacklisted word in the channel \`${channel.id}\` (${channel.name}), but the bot does not have the necessary permissions to delete or send messages. The word was: \`${msg.content}\`.`);
                                     if (logged && logChannel.permissionsFor(channel.guild.members.me).has(['ViewChannel', 'SendMessages'], true)) {
                                         await logChannel.send(`[WARN] User \`${msg.author.id}\` (${msg.author.username}) tried sending a blacklisted word in the channel ${channel}, but the bot does not have the necessary permissions to delete or send messages. Please give me the \'Manage Messages\' permission to enable this! The word was: \`${msg.content}\`.`);
                                     }

@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, MessageFlags, PermissionsBitField } = require('discord.js');
 const { devID } = require("./../../config.js");
+const { log } = require('@nexint/lumina/core/log.mjs');
 
 module.exports = {
 	cooldown: 3,
@@ -100,7 +101,7 @@ module.exports = {
 				content: "This bot does not have the permissions to provide adedquete help.\n-# Please provide the bot with view channel and send messages permissions.",
 				flags: MessageFlags.Ephemeral
 			});
-			console.log("[" + DateFormatter.format(Date.now()) + `] [WARN] The bot does not have permission to send help messages. Channel: ${interaction.channel.id}.`);
+			log.warn(`The bot does not have permission to send help messages. Channel: ${interaction.channel.id}.`);
 		}
 
 	},

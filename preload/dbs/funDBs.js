@@ -1,3 +1,5 @@
+const { log } = require('@nexint/lumina/core/log.mjs');
+
 module.exports = {
     async execute() {
 
@@ -73,7 +75,7 @@ module.exports = {
         hello.sync();
         boop.sync();
         notify.sync();
-        console.log("[" + DateFormatter.format(Date.now()) + `] [INFO] Fun DBs loaded!`);
+        log.info(`Fun DBs loaded!`);
     }
 }
 

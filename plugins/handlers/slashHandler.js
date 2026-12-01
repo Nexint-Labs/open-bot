@@ -1,4 +1,5 @@
 const { Collection, Events, MessageFlags } = require('discord.js');
+const { log } = require('@nexint/lumina/core/log.mjs');
 
 module.exports = {
     async execute() {
@@ -44,7 +45,7 @@ module.exports = {
 					} else {
 						await interaction.reply({ content: 'There was an error while executing this command! Please check the console logs.', flags: MessageFlags.Ephemeral });
 					}
-					console.log("[" + DateFormatter.format(Date.now()) + `] [ERROR] An error happened while processing a command!`);
+					log.error(`An error happened while processing a command!`);
 					console.error(error);
 				}
 				catch (error) {
