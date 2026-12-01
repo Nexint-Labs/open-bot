@@ -2,7 +2,9 @@ const { SlashCommandBuilder, MessageFlags, EmbedBuilder } = require('discord.js'
 
 const Sequelize = require('sequelize');
 
-const { devID, tenorKey, embedURL, embedIconURL, footerText, infoColor } = require('../../config.js');
+const { devID, embedURL, embedIconURL, footerText, infoColor } = require('../../config.js');
+const { klipyKey } = require("#config/discord/api/KlipyAPI");
+const { searchGif } = require("#functions/discord/api/klipy/gifs");
 
 const sequelize = new Sequelize('database', 'user', 'password', {
 	host: 'localhost',
@@ -72,9 +74,9 @@ module.exports = {
 	async execute(interaction) {
 		// interaction.user is the object representing the User who ran the command
 		// interaction.member is the GuildMember object, which represents the user in the specific guild
-		if (tenorKey == "") {
+		if (klipyKey == "") {
 			await interaction.reply({
-				content: "The bot owner didn't set up an API key for tenor."
+				content: "The bot owner didn't set up an API key for Klipy."
 			});
 			return;
 		}
@@ -85,18 +87,24 @@ module.exports = {
 				optedOut = true;
 			}
 		})
-		let tenorSearch;
+		const results = await searchGif(interaction.options.getBoolean("romantic") ? "romantic" : "platonic" + "anime kiss");
+
+		if (!results) {
+			await interaction.reply({
+				content: "Could not find a GIF.",
+				flags: MessageFlags.Ephemeral
+			});
+			return;
+		}
+
+		const url = results.shortURL;
 		let title;
 		let notifdesc;
 		if (interaction.options.getBoolean("romantic")) {
-			tenorSearch = await fetch("https://tenor.googleapis.com/v2/search?q=" + "romantic anime kiss" + "&key=" + tenorKey + "&client_key=" + "DiscordBot" + "&limit=" + 1 + "&random=" + true);
 			title = `${interaction.user.displayName} kisses ${interaction.options.getUser("user").displayName} romantically!`
 		} else {
-			tenorSearch = await fetch("https://tenor.googleapis.com/v2/search?q=" + "platonic anime kiss" + "&key=" + tenorKey + "&client_key=" + "DiscordBot" + "&limit=" + 1 + "&random=" + true);
 			title = `${interaction.user.displayName} kisses ${interaction.options.getUser("user").displayName} platonically!`
 		}
-		const results = await tenorSearch.json();
-		const url = results.results[0].media_formats.gif.url;
 		let findkiss;
 		let description = `One of you has opted out of data collection.`;
 		if (!optedOut) {
@@ -140,7 +148,7 @@ module.exports = {
 			const dmNotif = new EmbedBuilder()
 				.setColor(infoColor)
 				.setTitle(title)
-				.setURL(results.results[0].itemurl)
+				.setURL(results.url)
 				//.setAuthor({ name: 'Moderation Event', iconURL: embedIconURL, url: embedURL })
 				.setDescription(notifdesc + "\n-# Turn notifs off with /notify!")
 				.setThumbnail(embedURL)

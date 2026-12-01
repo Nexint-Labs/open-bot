@@ -2,7 +2,9 @@ const { SlashCommandBuilder, MessageFlags, EmbedBuilder } = require('discord.js'
 
 const Sequelize = require('sequelize');
 
-const { devID, tenorKey, embedURL, embedIconURL, footerText, infoColor } = require('../../config.js');
+const { devID, embedURL, embedIconURL, footerText, infoColor } = require('../../config.js');
+const { klipyKey } = require("#config/discord/api/KlipyAPI");
+const { searchGif } = require("#functions/discord/api/klipy/gifs");
 
 const sequelize = new Sequelize('database', 'user', 'password', {
 	host: 'localhost',
@@ -44,20 +46,28 @@ module.exports = {
 	async execute(interaction) {
 		// interaction.user is the object representing the User who ran the command
 		// interaction.member is the GuildMember object, which represents the user in the specific guild
-		if (tenorKey == "") {
+		if (klipyKey == "") {
 			await interaction.reply({
-				content: "The bot owner didn't set up an API key for tenor."
+				content: "The bot owner didn't set up an API key for Klipy."
 			});
 			return;
 		}
-		const tenorSearch = await fetch("https://tenor.googleapis.com/v2/search?q=" + "Kamishiro Rui" + "&key=" + tenorKey + "&client_key=" + "DiscordBot" + "&limit=" + 1 + "&random=" + true);
-		const results = await tenorSearch.json();
-		const url = results.results[0].media_formats.gif.url;
-		let description = `-# Uses Tenor's API, not AI. I am not responsible for the gif below.`;
+		const results = await searchGif("Kamishiro Rui Project Sekai");
+
+		if (!results) {
+			await interaction.reply({
+				content: "Could not find a GIF.",
+				flags: MessageFlags.Ephemeral
+			});
+			return;
+		}
+
+		const url = results.shortURL;
+		let description = `-# Uses Tenor's API.`;
 		const helloEmbed = new EmbedBuilder()
 			.setColor(infoColor)
 			.setTitle(`Rui gif found!`)
-			.setURL(results.results[0].itemurl)
+			.setURL(results.url)
 			//.setAuthor({ name: 'Moderation Event', iconURL: embedIconURL, url: embedURL })
 			.setDescription(description)
 			.setThumbnail(embedURL)
