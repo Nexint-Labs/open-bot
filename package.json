@@ -9,9 +9,9 @@
   "author": "Nexint",
   "license": "ISC",
   "dependencies": {
-    "discord.js": "^14.14.1",
+    "discord.js": "^14.28.1",
     "readline-sync": "^1.4.10",
-    "sequelize": "^6.37.5",
-    "sqlite3": "^5.1.7"
+    "sequelize": "^6.37.8",
+    "sqlite3": "^6.0.1"
   }
 }
