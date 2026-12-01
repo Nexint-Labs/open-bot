@@ -20,13 +20,12 @@ module.exports = {
 			let helpArray = [];
 			
 			// Utils
-			helpArray.push("**Utility commands:**");
-			helpArray.push("- /help: Provides this help menu.");
-			helpArray.push("- /info: Provides an info manual about the bot.");
-			helpArray.push("- /optin: Opts into data collection.")
-			helpArray.push("- /optout: Opts out of data collection. Moderation services still require your data, and this is per-user. (Server / Bot owners should opt-out in config.js!)");
+			helpArray.push("**0.0.3-fork:**");
+			helpArray.push("- Revived Open-Bot");
+			helpArray.push("- Maintenance mode :)");
+			helpArray.push("- Removed spam checking (too intrusive)");
 
-			//Currency stuff
+			// Currency stuff
 			helpArray.push("**0.0.2:**");
 			helpArray.push("- /bal: View how much you have.");
 			helpArray.push("- /baltop: Shows the people with the highest currency.");
