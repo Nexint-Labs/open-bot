@@ -54,6 +54,7 @@ const modlog = moderation.define('modlog', {
     },
 });
 
+/*
 const warnings = moderation.define('warnings', {
     userId: {
         type: Sequelize.STRING,
@@ -80,6 +81,7 @@ const messages = moderation.define('messages', {
         type: Sequelize.STRING,
     },
 });
+*/
 
 const blacklist = moderation.define('blacklist', {
     channelId: {
@@ -108,6 +110,7 @@ module.exports = {
         client.on("messageCreate", async msg => {
             const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+            /*
             // Logs message author for 5 seconds. Checks if >5 messages in 5 seconds, and checks for a valid timestamp.
             if (msg.author.id != client.user.id && msg.author.bot == false && (Math.floor((msg.createdTimestamp - Date.now()) / 1000) - 3) <= spamDelay) {
                 await messages.create({
@@ -116,6 +119,7 @@ module.exports = {
                     messageId: msg.id,
                 });
             }
+            */
 
             // Bot-wide message logging functionality!
             // May be deprecated at a future date.
@@ -143,11 +147,13 @@ module.exports = {
             const loggedIDs = await logging.findAll();
             const bypassLoggedMessages = await bypassLogs.findAll();
             const modChannelIDs = await modlog.findAll();
+            /*
             const messageCount = await messages.findAll({
                 where: {
                     userId: msg.author.id
                 }
             });
+            */
             let bypassed = false;
             bypassLoggedMessages.forEach(bypass => {
                 if (bypass.channelId == msg.channel.id) {
@@ -186,6 +192,7 @@ module.exports = {
                         if (optedOut) {
                             redacted = "(Redacted)"
                         }
+                        /*
                         if (messageCount.length > spamLog) {
                             redacted = `${msg.author.username} (Spam?)`;
                         }
@@ -195,6 +202,7 @@ module.exports = {
                         if (messageCount.length > spamWarn) {
                             redacted = `${msg.author.username} (Auto Warned)`;
                         }
+                        */
                         if (msg.author.bot == false && !bypassed) {
                             await logChannel.send(`(${msg.url}) \`${redacted}: ${msg.cleanContent}\` (${msg.id})${replied}`);
                         }
@@ -230,12 +238,14 @@ module.exports = {
                     }
                 })
             } else {
+                /*
                 await messages.destroy({
                     where: {
                         userId: msg.author.id,
                         messageId: msg.id,
                     }
                 });
+                */
                 return;
             }
             // uhhh
@@ -271,9 +281,13 @@ module.exports = {
             })
             // Does the moderation checks (help so much code)
             // Only done when dealing with server messages.
+            /*
             // Skips moderation checks when messageCount > spamDelete
+            */
             let botMessage;
+            /*
             if (messageCount.length < spamDelete + 1) {
+            */
                 if (msg.author.id != client.user.id && msg.guild != null && msg.author.bot == false) {
                     if (autoModAPI == false) {
                         if ((linkCheck || inviteCheck)) {
@@ -413,6 +427,7 @@ module.exports = {
                         await botMessage.delete();
                     }
                 }
+            /*
             }
             if (msg.author.id != client.user.id && msg.author.bot == false) {
                 (async () => {
@@ -487,6 +502,7 @@ module.exports = {
                     });
                 })();
             }
+            */
         })
     }
 }

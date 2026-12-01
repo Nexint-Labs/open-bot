@@ -141,11 +141,13 @@ module.exports = {
             const loggedIDs = await logging.findAll();
             const bypassLoggedMessages = await bypassLogs.findAll();
             const modChannelIDs = await modlog.findAll();
+            /*
             const messageCount = await messages.findAll({
                 where: {
                     userId: msg.author.id
                 }
             });
+            */
             let bypassed = false;
             bypassLoggedMessages.forEach(bypass => {
                 if (bypass.channelId == msg.channel.id) {
@@ -183,6 +185,7 @@ module.exports = {
                         if (optedOut) {
                             redacted = "(Redacted)"
                         }
+                        /*
                         if (messageCount.length > spamLog) {
                             redacted = `${msg.author.username} (Spam?)`;
                         }
@@ -192,6 +195,7 @@ module.exports = {
                         if (messageCount.length > spamWarn) {
                             redacted = `${msg.author.username} (Auto Warned)`;
                         }
+                        */
                         if (msg.author.bot == false && !bypassed) {
                             if (!(oldMessage.content == null)) {
                                 logChannel.send(`(${msg.url}) \`${redacted}: ${oldMessage.cleanContent}\`${replied} [Original / (${msg.id})]`);
@@ -232,12 +236,14 @@ module.exports = {
                     }
                 })
             } else {
+                /*
                 await messages.destroy({
                     where: {
                         userId: msg.author.id,
                         messageId: msg.id,
                     }
                 });
+                */
                 return;
             }
 
@@ -274,7 +280,9 @@ module.exports = {
             })
             // Does the moderation checks (help so much code)
             // Only done when dealing with server messages.
+            /*
             // Skips moderation checks when messageCount > spamDelete
+            */
             let botMessage;
             if (msg.author.id != client.user.id && msg.guild != null && msg.author.bot == false) {
                 if (autoModAPI == false) {
