@@ -147,7 +147,7 @@ module.exports = {
 			notify = true;
 		}
 		if (notify) {
-			await dmNotify(interaction.options.getUser("user"), notifdesc, url, results.results[0].itemurl, null, embedIconURL, footerText, infoColor)
+			await dmNotify(interaction.options.getUser("user"), notifdesc, url, results.url, null, embedIconURL, footerText, infoColor)
 		}
 		if (interaction.options.getBoolean("romantic")) {
 			await interaction.channel.send({

@@ -123,7 +123,7 @@ module.exports = {
 		const kissEmbed = new EmbedBuilder()
 			.setColor(infoColor)
 			.setTitle(title)
-			.setURL(results.results[0].itemurl)
+			.setURL(results.url)
 			//.setAuthor({ name: 'Moderation Event', iconURL: embedIconURL, url: embedURL })
 			.setDescription(description)
 			.setThumbnail(embedURL)

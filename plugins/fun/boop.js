@@ -144,7 +144,7 @@ module.exports = {
 			notify = true;
 		}
 		if (notify) {
-			await dmNotify(interaction.options.getUser("user"), `${interaction.user.displayName} booped you in the channel ${embedMessage.resource.message.url}!`, url, results.results[0].itemurl, null, embedIconURL, footerText, infoColor);
+			await dmNotify(interaction.options.getUser("user"), `${interaction.user.displayName} booped you in the channel ${embedMessage.resource.message.url}!`, url, results.url, null, embedIconURL, footerText, infoColor);
 		}
 	},
 };
