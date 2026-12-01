@@ -5,10 +5,10 @@ let date = new Date();
 module.exports = {
 
     // Bot stuff, including all API keys.
-    token: "CHANGEME", // Bot Token
-    clientId: "CHANGEME", // Bot Client ID
-    devID: "CHANGEME", // Dev ID
-    devGuild: "CHANGEME", // dev guild ID
+    token: process.env.DISCORD_TOKEN, // Bot Token
+    clientId: process.env.DISCORD_CLIENT_ID, // Bot Client ID
+    devID: process.env.DEV_ID, // Dev ID
+    devGuild: process.env.DEV_GUILD_ID, // dev guild ID
     tenorKey: "CHANGEME", // tenor api key, can leave as is but will result in a lack of tenor functionality
     intents: [ // All of the bot's permissions
         GatewayIntentBits.Guilds,
