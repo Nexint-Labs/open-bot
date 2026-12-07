@@ -147,11 +147,18 @@ module.exports = {
 				await confirmation.update({ content: 'Payment cancelled.', components: [] });
 			}
 		} catch (error) {
-			if (error.name == "Error [InteractionCollectorError]") {
-				await interaction.editReply({ content: 'Confirmation not received within 30 seconds, cancelling', components: [] });
-			} else {
-				throw error;
+			if (
+				error.code === "InteractionCollectorError" ||
+				error.name === "Error [InteractionCollectorError]"
+			) {
+				await interaction.editReply({
+					content: "Confirmation not received within 2 minutes, cancelling.",
+					components: []
+				});
+				return;
 			}
+
+			throw error;
 		}
 	},
 };

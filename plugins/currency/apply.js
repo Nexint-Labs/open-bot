@@ -103,14 +103,21 @@ module.exports = {
             })
             let result = await dmNotify(guildMember, `You are now a(n) ${jobs[choices[appliedJob][0]].name}.\nYour starting salary is ${choices[appliedJob][1]} coins.\nYou applied here: ${response.resource.message.url}!`, null, null, embedURL, embedIconURL, footerText, infoColor);
             if (result !== 0 && result.rawError.message != "Cannot send messages to this user") {
-				throw result;
-			}
-        } catch (error) {
-            if (error.name == "Error [InteractionCollectorError]") {
-                await interaction.editReply({ content: 'Confirmation not received within 2 minutes, cancelling', components: [] });
-            } else {
-                throw error;
+                throw result;
             }
+        } catch (error) {
+            if (
+                error.code === "InteractionCollectorError" ||
+                error.name === "Error [InteractionCollectorError]"
+            ) {
+                await interaction.editReply({
+                    content: "Confirmation not received within 2 minutes, cancelling.",
+                    components: []
+                });
+                return;
+            }
+
+            throw error;
         }
     },
 };
