@@ -1,5 +1,5 @@
 // config file for currency
-
+const { devMode } = require("../../config.js");
 module.exports = {
     config() { }, // make the index.js file ignore this file for configs
     jobs: [
@@ -317,6 +317,15 @@ module.exports = {
             promo: 1,
             promoAmount: 1,
             chance: 1
+        },
+        {
+            name: "Money Printer (Dev Mode)",
+            credit: "Nexint",
+            wage: 1000000000,
+            maxDays: 2147483648,
+            promo: 1,
+            promoAmount: 2,
+            chance: devMode ? 1000000 : 0
         },
     ],
     choiceCount: 3, // how many job choices in /apply command
