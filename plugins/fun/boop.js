@@ -1,4 +1,3 @@
-const { gainAction } = require("../../functions/actionCounter.js");
 const { SlashCommandBuilder, MessageFlags, EmbedBuilder } = require('discord.js');
 
 const Sequelize = require('sequelize');
@@ -102,11 +101,29 @@ module.exports = {
 		let findboop;
 		let description = `One of you has opted out of data collection.`;
 		if (!optedOut) {
-            findboop = await gainAction(boop, {
-                userId: interaction.user.id,
-                boopId: interaction.options.getUser("user").id
-            });
-            description = `${interaction.user.displayName} has booped ${interaction.options.getUser("user").displayName} ${findboop.value} time(s)!`;
+			findboop = await boop.findOne({
+				where: {
+					userId: interaction.user.id,
+					boopId: interaction.options.getUser("user").id
+				}
+			});
+			if (findboop === null) {
+				await boop.create({
+					userId: interaction.user.id,
+					boopId: interaction.options.getUser("user").id,
+					value: 1
+				});
+				findboop = await boop.findOne({
+					where: {
+						userId: interaction.user.id,
+						boopId: interaction.options.getUser("user").id
+					}
+				});
+			} else {
+				findboop.value += 1;
+				await findboop.save();
+			}
+			description = `${interaction.user.displayName} has booped ${interaction.options.getUser("user").displayName} ${findboop.value} time(s)!`;
 		}
 		const helloEmbed = new EmbedBuilder()
 			.setColor(infoColor)

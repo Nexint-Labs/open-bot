@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { workForCoins, expGain } = require('../../functions/currency.js');
+const { balanceCheck, workCheck, expGain } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { dmNotify } = require('../../functions/notify.js');
 const { jobs, choiceCount } = require('./config.js')
@@ -44,23 +44,51 @@ module.exports = {
 			});
 			return;
 		}
-		const result = await workForCoins(guildMember);
-        if (result.error) {
-            let message = "You do not have a job. Please apply for one with /apply!";
-            if (result.error === "expired") {
-                message = "You have been fired. Please apply for a new job with /apply!";
-            }
-            await interaction.editReply({ content: message });
-            return;
-        }
-        const { balanceUser, workUser, raise } = result;
-        let addedCoins = result.addedCoins;
-
-        addedCoins = await abbrevBalance(addedCoins);
+		let balanceUser = await balanceCheck(guildMember);
+		let workUser = await workCheck(guildMember);
+		if (workUser.jobId == -1) {
+			await interaction.editReply({
+				content: "You do not have a job. Please apply for one with /apply!"
+			});
+			return;
+		}
+		if (Math.floor(Date.now() / 1000) - Number(workUser.lastWorked) >= jobs[workUser.jobId].maxDays * 24 * 60 * 60) {
+			workUser.jobId = -1;
+			workUser.lastWorked = 0;
+			workUser.wage = 0;
+			await workUser.save();
+			await interaction.editReply({
+				content: "You have been fired. Please apply for a new job with /apply!", withResponse: true
+			});
+			let result = await dmNotify(guildMember, `You have now been fired in the channel ${embedMessage.resource.message.url}!`, null, null, embedURL, embedIconURL, footerText, infoColor);
+			if (result !== 0 && result.rawError.message != "Cannot send messages to this user") {
+				throw result;
+			}
+			return;
+		}
+		let rng = Math.random();
+		workUser.workCount += 1;
+		let addedCoins = workUser.wage * (0.9 + (rng / 5));
+		if (workUser.workCount % jobs[workUser.jobId].promo == 0) {
+			workUser.wage *= jobs[workUser.jobId].promoAmount;
+		}
+		if (devMode) {
+			addedCoins = addedCoins * devMultiplier // conversion factor (how much more money it makes)
+		} else {
+			addedCoins = addedCoins * prodMultiplier // conversion factor (how much more money it makes) - production setting
+		}
+		if (balanceUser.multiplier !== null) {
+			addedCoins = addedCoins * balanceUser.multiplier
+		}
+		workUser.lastWorked = Math.floor(Date.now() / 1000);
+		balanceUser.value += addedCoins;
+		await balanceUser.save();
+		await workUser.save();
+		addedCoins = await abbrevBalance(addedCoins);
 		let newCoinAmt = await abbrevBalance(balanceUser.value);
 		let msg = `You decided to work at your job and got ${addedCoins.displayValue} coins.\n\nYour updated balance: ${newCoinAmt.displayValue} coins.`;
-		if (raise !== 0) {
-			msg += `\n\nYou got a raise from working so hard! Your salary has been multiplied by ${jobs[workUser.jobId].promoAmount}x.`
+		if (workUser.workCount % jobs[workUser.jobId].promo == 0) {
+			msg += `\n\nYou got a raise from working so hard! Your balance has increased by ${jobs[workUser.jobId].promoAmount}x.`
 		}
 		let level = await expGain(guildMember);
 		if (level > 0) {
@@ -74,7 +102,7 @@ module.exports = {
 			withResponse: true,
 		});
 
-		if (raise !== 0) {
+		if (workUser.workCount % jobs[workUser.jobId].promo == 0) {
 			await dmNotify(guildMember, `You have been promoted at your job in the channel ${embedMessage.resource.message.url}!\nNew Salary: ${(await abbrevBalance(workUser.wage)).displayValue} coins.`, null, null, embedURL, embedIconURL, footerText, infoColor);
 		}
 	},

@@ -79,8 +79,12 @@ module.exports = {
             },
         });
 
-        await fundb.sync();
-        await fundb.close();
+        hugs.sync();
+        pat.sync();
+        hello.sync();
+        boop.sync();
+        notify.sync();
+        kiss.sync();
         log.info(`Fun DBs loaded!`);
     }
 }

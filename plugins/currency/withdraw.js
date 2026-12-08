@@ -1,9 +1,27 @@
 const { SlashCommandBuilder, MessageFlags, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { moveBankBalance } = require('../../functions/currency.js');
+const { balanceCheck, bankCheck } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { dmNotify } = require('../../functions/notify.js');
 const { embedURL, embedIconURL, footerText, infoColor, devMode, devID, devMsg } = require('../../config.js');
+
+const Sequelize = require('sequelize');
+
+const sequelize = new Sequelize('database', 'user', 'password', {
+	host: 'localhost',
+	dialect: 'sqlite',
+	logging: false,
+	// SQLite only
+	storage: 'database.sqlite',
+});
+
+const currency = new Sequelize('database', 'user', 'password', {
+	host: 'localhost',
+	dialect: 'sqlite',
+	logging: false,
+	// SQLite only
+	storage: 'currency.sqlite',
+});
 
 module.exports = {
 	cooldown: 5,
@@ -28,7 +46,7 @@ module.exports = {
 	async execute(interaction) {
 		// interaction.user is the object representing the User who ran the command
 		// interaction.member is the GuildMember object, which represents the user in the specific guild
-		let value = await optOutIntChk(interaction.user);
+		value = await optOutIntChk(interaction.user);
 		await interaction.deferReply();
 		if (value == -1) {
 			await interaction.editReply({
@@ -37,20 +55,39 @@ module.exports = {
 			});
 			return;
 		}
-		const result = await moveBankBalance(
-            interaction.user,
-            "withdraw",
-            interaction.options.getInteger("coins"),
-            interaction.options.getInteger("zeros"),
-            interaction.options.getString("all") === "true"
-        );
-        if (result.error) {
-            await interaction.editReply({ content: result.error });
-            return;
-        }
-        const { userBalance, bankBalance } = result;
-        let transfer = result.transfer;
-        transfer = await abbrevBalance(transfer);
+		let userBalance = await balanceCheck(interaction.user);
+		let bankBalance = await bankCheck(interaction.user);
+		let transfer;
+		if (interaction.options.getInteger("zeros") === null) {
+			transfer = interaction.options.getInteger("coins");
+		} else {
+			transfer = interaction.options.getInteger("coins") * Math.pow(10, interaction.options.getInteger("zeros"));
+		}
+		if (interaction.options.getString("all") === "true") {
+			transfer = bankBalance.value;
+		}
+		if (transfer === null || isNaN(transfer)) {
+			transfer = 0;
+		}
+		if (transfer > bankBalance.value) {
+			await interaction.editReply({
+				content: "You have insufficient funds to perform this action.",
+				flags: MessageFlags.Ephemeral
+			});
+			return;
+		}
+		if(transfer < 0){
+			await interaction.editReply({
+				content: "You can't withdraw less than 0 coins.",
+				flags: MessageFlags.Ephemeral
+			});
+			return;
+		}
+		userBalance.value += transfer;
+		bankBalance.value -= transfer;
+		await userBalance.save();
+		await bankBalance.save();
+		transfer = await abbrevBalance(transfer);
 		let msg = `Withdrew ${transfer.displayValue} coins from the bank.\n\nNew balance: ${(await abbrevBalance(userBalance.value)).displayValue} coins.\nNew bank balance: ${(await abbrevBalance(bankBalance.value)).displayValue} coins.`;
 		if (devMode) {
 			msg += "\n-# " + devMsg;

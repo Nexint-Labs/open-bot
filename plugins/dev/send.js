@@ -1,6 +1,6 @@
-const { SlashCommandBuilder, MessageFlags } = require("discord.js");
-const { devID } = require("../../config.js");
-const { PermissionFlagsBits } = require("discord.js");
+const { SlashCommandBuilder, MessageFlags, PermissionsBitField } = require('discord.js');
+const { log } = require('@nexint/lumina/core/log.mjs');
+const { devID } = require('../../config.js');
 
 module.exports = {
     cooldown: 5,
@@ -18,24 +18,29 @@ module.exports = {
                 .setRequired(true)
                 .setDescription('Message!')),
     async execute(interaction) {
-        if (interaction.user.id !== devID) {
-            return await interaction.reply({ content: "You don't have permission to do this.", flags: MessageFlags.Ephemeral });
+        // interaction.user is the object representing the User who ran the command
+        // interaction.member is the GuildMember object, which represents the user in the specific guild
+        if (interaction.user.id == devID) {
+            const updateMessage = interaction.options.getString('message');
+            let channel = interaction.options.getChannel('channel');
+            if (channel.permissionsFor(channel.guild.members.me).has(['ViewChannel', 'SendMessages'], true) && !(channel.permissionsFor(interaction.user) == null) && channel.permissionsFor(interaction.user).has(['ManageChannels'], true) ) {
+                channel.send(updateMessage);
+                await interaction.reply({
+                    content: "Sent the message \"" + updateMessage + "\" to the channel " + interaction.options.getChannel('channel') + "!",
+                    flags: MessageFlags.Ephemeral
+                });
+                log.info(`User ${interaction.user.id} (${interaction.user.username}) sent the message ${updateMessage} in the channel ${interaction.options.getChannel('channel')}!`);
+            } else {
+                await interaction.reply({
+                    content: "You or I don't have permissions to send messages as the bot here.",
+                    flags: MessageFlags.Ephemeral
+                });
+                log.info(`User ${interaction.user.id} (${interaction.user.username}) tried sending the message ${updateMessage} in the channel ${interaction.options.getChannel('channel')}, but either the bot owner or the bot itself doesn't have permission!`);
+            }
+
+        } else {
+            await interaction.reply({ content: "You don't have permission to do this.", flags: MessageFlags.Ephemeral });
         }
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-        const channel = interaction.options.getChannel("channel", true);
-        if (!channel.guild || !channel.isTextBased() || !channel.isSendable()) {
-            return await interaction.editReply("Select a sendable server channel.");
-        }
-        const member = await channel.guild.members.fetch(interaction.user.id).catch(() => null);
-        if (!member || !channel.permissionsFor(member)?.has(PermissionFlagsBits.ManageChannels) ||
-            !channel.permissionsFor(channel.guild.members.me)?.has(PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages)) {
-            return await interaction.editReply("You or I don't have permissions to send messages as the bot here.");
-        }
-        const content = interaction.options.getString("message", true);
-        if (!content.trim() || content.length > 2000) {
-            return await interaction.editReply("Message must fit within 2000 characters.");
-        }
-        await channel.send({ content, allowedMentions: { parse: [] } });
-        await interaction.editReply("Sent the message to " + channel.toString() + "!");
+        return;
     }
 };

@@ -7,23 +7,7 @@ module.exports = {
             return;
         }
         client.on(Events.InteractionCreate, async interaction => {
-			if (interaction.isAutocomplete()) {
-                try {
-                    const handler = client.commands.get(interaction.commandName);
-                    if (handler?.autocomplete) {
-                        await handler.autocomplete(interaction);
-                    } else {
-                        await interaction.respond([]);
-                    }
-                } catch (error) {
-                    console.error("Autocomplete failed:", error);
-                    if (!interaction.responded) {
-                        await interaction.respond([]).catch(() => {});
-                    }
-                }
-                return;
-            }
-            if (!interaction.isChatInputCommand()) return;
+			if (!interaction.isChatInputCommand()) return;
 			const command = client.commands.get(interaction.commandName);
 
 			if (!command) {
@@ -52,16 +36,14 @@ module.exports = {
 			}
 
 			timestamps.set(interaction.user.id, now);
-			setTimeout(() => timestamps.delete(interaction.user.id), cooldownAmount).unref();
+			setTimeout(() => timestamps.delete(interaction.user.id), cooldownAmount);
 
 			try {
 				await command.execute(interaction);
 			} catch (error) {
 				try {
 
-					if (interaction.deferred && !interaction.replied) {
-						await interaction.editReply({ content: "There was an error while executing this command! Please check the console logs.", components: [] });
-					} else if (interaction.replied) {
+					if (interaction.replied || interaction.deferred) {
 						await interaction.followUp({ content: 'There was an error while executing this command! Please check the console logs.', flags: MessageFlags.Ephemeral });
 					} else {
 						await interaction.reply({ content: 'There was an error while executing this command! Please check the console logs.', flags: MessageFlags.Ephemeral });
@@ -69,7 +51,9 @@ module.exports = {
 					log.error(`An error happened while processing a command!`);
 					console.error(error);
 				}
-				catch (replyError) { console.error(replyError); }
+				catch (error) {
+					throw(error);
+				}
 			}
 		});
     }

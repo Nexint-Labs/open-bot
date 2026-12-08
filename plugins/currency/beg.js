@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { begForCoins, expGain } = require('../../functions/currency.js');
+const { balanceCheck, expGain } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { devMode, devID, devMsg, prodMultiplier, devMultiplier } = require('../../config.js');
 
@@ -40,24 +40,32 @@ module.exports = {
 			});
 			return;
 		}
+		let balanceUser = await balanceCheck(guildMember);
 		let rng = Math.random();
 		let addedCoins;
 		if (rng < 0.1) {
 			addedCoins = 0;
-		} else if (rng > 0.99) {
-			addedCoins = 5000000 + Math.round(Math.random() * 10000000);
+		} else if (rng > 0.95) {
+			addedCoins = 5000 + Math.round(Math.random() * 10000);
 		} else {
 			addedCoins = 500 + Math.round(Math.random() * 1000);
 		}
-		const result = await begForCoins(guildMember, addedCoins);
-        const balanceUser = result.balanceUser;
-        addedCoins = result.addedCoins;
-        addedCoins = await abbrevBalance(addedCoins);
+		if (devMode) {
+			addedCoins = addedCoins * devMultiplier // conversion factor (how much more money it makes)
+		} else {
+			addedCoins = addedCoins * prodMultiplier // conversion factor (how much more money it makes) - production setting
+		}
+		if (balanceUser.multiplier !== null) {
+			addedCoins = addedCoins * balanceUser.multiplier
+		}
+		balanceUser.value += addedCoins;
+		await balanceUser.save();
+		addedCoins = await abbrevBalance(addedCoins);
 		let newCoinAmt = await abbrevBalance(balanceUser.value);
 		let msg = `You decided to beg and got ${addedCoins.displayValue} coins.\n\nYour updated balance: ${newCoinAmt.displayValue} coins.`;
 		if (addedCoins.value == 0) {
 			msg = `You decided to beg, but got ABSOLUTELY NOTHING BOZO.\n\nYour updated balance: ${newCoinAmt.displayValue} coins.`
-		} else if (rng > 0.99) {
+		} else if (rng > 0.95) {
 			msg = `You decided to beg and got a massive tip from a rich person, resulting in ${addedCoins.displayValue} coins.\n\nYour updated balance: ${newCoinAmt.displayValue} coins.`
 		}
 		let level = await expGain(guildMember);

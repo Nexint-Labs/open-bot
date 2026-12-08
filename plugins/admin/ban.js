@@ -1,19 +1,23 @@
+const { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, PermissionsBitField, MessageFlags, EmbedBuilder } = require('discord.js');
+const Sequelize = require('sequelize');
+const { embedURL, embedIconURL, footerText, devID, banColor, infoColor } = require('../../config.js');
+const { log } = require('@nexint/lumina/core/log.mjs');
+const moderation = new Sequelize('database', 'user', 'password', {
+	host: 'localhost',
+	dialect: 'sqlite',
+	logging: false,
+	// SQLite only
+	storage: 'moderation.sqlite',
+});
 
-const { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, MessageFlags } = require('discord.js');
-const { checkPerms } = require('../../functions/permissionCheck.js');
-const { replyContainer } = require("../../functions/portableReply.js");
-const { containerMaker } = require('../../functions/portableModeration.js');
-const { moderateContainer } = require('../../functions/portableModeration.js');
-const { createModerationCase } = require('../../functions/portableModeration.js');
-const { getUsername } = require('../../functions/getUsername.js');
+const modlog = moderation.define('modlog', {
+	channelId: {
+		type: Sequelize.STRING,
+		unique: true,
+	},
+});
 
 module.exports = {
-    module: "mod",
-
-    helpMenu: [
-        `- /ban: Bans someone.`
-    ],
-
 	cooldown: 5,
 	data: new SlashCommandBuilder()
 		.setName('ban')
@@ -32,50 +36,105 @@ module.exports = {
 		.setDefaultMemberPermissions(PermissionFlagsBits.BanMembers)
 		.setContexts(InteractionContextType.Guild),
 	async execute(interaction) {
-        await interaction.deferReply();
+		// interaction.user is the object representing the User who ran the command
+		// interaction.member is the GuildMember object, which represents the user in the specific guild
+		if (interaction.guild != null) {
+			if (interaction.member.permissions.has(PermissionsBitField.Flags.BanMembers)) {
+                if(interaction.options.getUser("user").id == interaction.user.id && !(interaction.member.permissions.has(PermissionsBitField.Flags.Administrator))){
+                    await interaction.reply({ content: "You don't have permission to ban yourself.", flags: MessageFlags.Ephemeral });
+                    return;
+                }
+				let guildMember = await interaction.guild.members.fetch(interaction.options.getUser("user").id);
+				if (guildMember.bannable) {
+					if (interaction.member.roles.highest.comparePositionTo(guildMember.roles.highest) <= 0) {
+						await interaction.reply({ content: `You don't have permission to ban ${guildMember.user.username}.`, flags: MessageFlags.Ephemeral });
+					} else {
+						let banReason;
+						if (interaction.options.getString('reason') == null) {
+							banReason = "No reason given.";
+						} else {
+							banReason = interaction.options.getString('reason');
+						}
+						// log for mod channel
+						const modChannelIDs = await modlog.findAll();
+						let modChannelBool = false;
+						let modTemp = false;
+						let modChannel;
+						for (let i = 0; i < modChannelIDs.length; i++) {
+							let channel = client.channels.cache.get(modChannelIDs[i].channelId)
+							if (channel.guildId == interaction.guild.id) {
+								modChannelBool = true;
+								modTemp = true;
+								modChannel = await client.channels.fetch(modChannelIDs[i].channelId);
+							}
+							if (modTemp) {
+								modTemp = false;
+								if (!(modChannel.permissionsFor(channel.guild.members.me).has(['ViewChannel', 'SendMessages'], true))) {
+									modlog.destroy({
+										where: {
+											channelId: modChannelIDs[i].channelId
+										}
+									})
+									modChannelBool = false;
+								}
+							}
+						}
+						const banEmbed = new EmbedBuilder()
+							.setColor(banColor)
+							.setTitle(`Banned`)
+							.setURL(embedURL)
+							//.setAuthor({ name: 'Moderation Event', iconURL: embedIconURL, url: embedURL })
+							.setDescription(`You have been banned by \`${interaction.user.username}\` for: \`${banReason}\`.`)
+							.setThumbnail(embedURL)
+							// .addFields({ name: 'Inline field title', value: 'Some value here', inline: true })
+							// .setImage('https://i.imgur.com/AfFp7pu.png')
+							.setTimestamp()
+							.setFooter({ text: footerText, iconURL: embedIconURL });
+						if (modChannelBool) {
+							const banEmbed2 = new EmbedBuilder()
+								.setColor(banColor)
+								.setTitle(`Banned`)
+								.setURL(embedURL)
+								//.setAuthor({ name: 'Moderation Event', iconURL: embedIconURL, url: embedURL })
+								.setDescription(`\`${guildMember.user}\` (\`${guildMember.user.username}\`) has been banned by \`${interaction.user.username}\` (\`${interaction.user.id}\`) for: \`${banReason}\`.`)
+								.setThumbnail(embedURL)
+								// .addFields({ name: 'This message has been deleted: ', value: `\`${msg.cleanContent}\``, inline: true })
+								// .setImage('https://i.imgur.com/AfFp7pu.png')
+								.setTimestamp()
+								.setFooter({ text: footerText, iconURL: embedIconURL });
+							await modChannel.send({ embeds: [banEmbed2] });
+						}
+						try {
+							await guildMember.send({ embeds: [banEmbed] });
+						} catch (error) {
+							await interaction.reply({ content: `Banned member "${guildMember.user.username}" for reason ${banReason}, but could not DM the user.`, flags: MessageFlags.Ephemeral });
+							const banEmbed3 = new EmbedBuilder()
+								.setColor(infoColor)
+								.setTitle(`Info Event`)
+								.setURL(embedURL)
+								.setDescription(`The user \`${guildMember.user}\` (\`${guildMember.user.username}\`) could not be DMed. Reason: \`${error}\``)
+								.setThumbnail(embedURL)
+								.setTimestamp()
+								.setFooter({ text: footerText, iconURL: embedIconURL });
+							await modChannel.send({ embeds: [banEmbed3] });
+							await guildMember.ban({ reason: banReason });
+							return;
+						}
+						guildMember.ban({ reason: banReason });
+						await interaction.reply({ content: `Banned member "${guildMember.user.username}" for reason ${banReason}`, flags: MessageFlags.Ephemeral });
+						log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) banned ${guildMember.user.username} (${interaction.options.getString('id')}).`);
+					}
+				} else {
+					await interaction.reply({ content: `I don't have permission to ban ${guildMember.user.username}`, flags: MessageFlags.Ephemeral });
+				}
+			} else {
+				await interaction.reply({ content: "You don't have ban permissions.", flags: MessageFlags.Ephemeral });
+			}
 
-		const targetUser = interaction.options.getUser("user", true);
-		const targetMember =
-			interaction.options.getMember("user") ??
-			await interaction.guild.members.fetch(targetUser.id).catch(() => null);
-		let reason;
-		if (interaction.options.getString('reason') == null) {
-			reason = "No reason given.";
+
 		} else {
-			reason = interaction.options.getString('reason');
+			await interaction.reply("This command does not work in DMs. Try again in a server!")
 		}
-
-		const perms = await checkPerms(interaction, "ban", targetUser, targetMember);
-		if (perms.error) {
-			await replyContainer(interaction, "Bans", [perms.desc], "ban");
-			return;
-		}
-
-		const container = await containerMaker(interaction, reason, "ban");
-		try {
-			await targetUser.send({
-				embeds: [container],
-				
-			});
-		} catch (error) {
-			await moderateContainer(interaction.client, interaction.guild.id, "info", `I tried banning ${getUsername(targetUser)}, but I could not DM them!`);
-		}
-
-		try {
-			await interaction.guild.bans.create(targetUser.id, { reason });
-		} catch (error) {
-			await replyContainer(interaction, "Bans", [`Failed to ban user ${getUsername(targetUser)}: ${error.message}`], "ban");
-			return;
-		}
-
-		const result = await createModerationCase(interaction, "ban", targetUser.id, reason);
-
-		if (result.error) {
-			await replyContainer(interaction, "Bans", [`${getUsername(targetUser)} was banned, but the moderation case could not be saved.\nError: ${result.desc}`], "ban");
-		} else {
-			await replyContainer(interaction, "Bans", [`Banned member ${getUsername(targetUser)}\nReason: ${reason}.\nCase ID: #${result.case.caseId}`], "ban");
-		}
-
-		await moderateContainer(interaction.client, interaction.guild.id, "ban", `${reason}.`, null, interaction.user, targetUser, result.error ? null : result.case.caseId);
+		return;
 	},
 };

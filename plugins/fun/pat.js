@@ -1,4 +1,3 @@
-const { gainAction } = require("../../functions/actionCounter.js");
 const { SlashCommandBuilder, MessageFlags, EmbedBuilder } = require('discord.js');
 
 const Sequelize = require('sequelize');
@@ -102,11 +101,30 @@ module.exports = {
 		let findpat;
 		let description = `One of you has opted out of data collection.`;
 		if (!optedOut) {
-            findpat = await gainAction(pat, {
-                userId: interaction.user.id,
-                pattedId: interaction.options.getUser("user").id
-            });
-            description = `${interaction.user.displayName} has patted ${interaction.options.getUser("user").displayName} ${findpat.value} time(s)!`;
+			findpat = await pat.findOne({
+				where: {
+					userId: interaction.user.id,
+					pattedId: interaction.options.getUser("user").id
+				}
+			});
+
+			if (findpat === null) {
+				await pat.create({
+					userId: interaction.user.id,
+					pattedId: interaction.options.getUser("user").id,
+					value: 1
+				});
+				findpat = await pat.findOne({
+					where: {
+						userId: interaction.user.id,
+						pattedId: interaction.options.getUser("user").id
+					}
+				});
+			} else {
+				findpat.value += 1;
+				await findpat.save();
+			}
+			description = `${interaction.user.displayName} has patted ${interaction.options.getUser("user").displayName} ${findpat.value} time(s)!`;
 		}
 		const patEmbed = new EmbedBuilder()
 			.setColor(infoColor)

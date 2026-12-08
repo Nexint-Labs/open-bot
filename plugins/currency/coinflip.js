@@ -1,8 +1,26 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, expGain, transferAmount, settleGame } = require('../../functions/currency.js');
+const { balanceCheck, expGain } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { devMode, devID, devMsg, prodMultiplier, devMultiplier } = require('../../config.js');
+
+const Sequelize = require('sequelize');
+
+const sequelize = new Sequelize('database', 'user', 'password', {
+	host: 'localhost',
+	dialect: 'sqlite',
+	logging: false,
+	// SQLite only
+	storage: 'database.sqlite',
+});
+
+const currency = new Sequelize('database', 'user', 'password', {
+	host: 'localhost',
+	dialect: 'sqlite',
+	logging: false,
+	// SQLite only
+	storage: 'currency.sqlite',
+});
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -40,15 +58,18 @@ module.exports = {
 			return;
 		}
 		let balanceUser = await balanceCheck(guildMember);
-		let addedCoins = transferAmount(
-            interaction.options.getInteger("coins"),
-            interaction.options.getInteger("zeros"),
-            interaction.options.getString("all") === "true",
-            balanceUser.value
-        );
-        if (!Number.isFinite(addedCoins)) {
-            addedCoins = 0;
-        }
+		let addedCoins;
+		if (interaction.options.getInteger("zeros") === null) {
+			addedCoins = interaction.options.getInteger("coins");
+		} else {
+			addedCoins = interaction.options.getInteger("coins") * Math.pow(10, interaction.options.getInteger("zeros"));
+		}
+		if (interaction.options.getString("all") === "true") {
+			addedCoins = balanceUser.value;
+		}
+		if (addedCoins === null || isNaN(addedCoins)) {
+			addedCoins = 0;
+		}
 		let rng = Math.random();
 		if (addedCoins <= 0) {
 			await interaction.editReply({
@@ -65,17 +86,12 @@ module.exports = {
 			return;
 		}
 
-		const stake = addedCoins;
 		// coinflip logic
 		if (rng < 0.5) {
 			addedCoins = addedCoins * -1
 		}
-		const settlement = await settleGame(guildMember, stake, addedCoins);
-        if (settlement.error) {
-            await interaction.editReply({ content: settlement.error });
-            return;
-        }
-        balanceUser = settlement.account;
+		balanceUser.value += addedCoins;
+		await balanceUser.save();
 
 		// artificial delay to make it look interesting
 		await interaction.editReply({
