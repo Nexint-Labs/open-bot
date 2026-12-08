@@ -55,9 +55,7 @@ module.exports = {
 					log.error(`An error happened while processing a command!`);
 					console.error(error);
 				}
-				catch (error) {
-					throw(error);
-				}
+				catch (replyError) { console.error(replyError); }
 			}
 		});
     }
