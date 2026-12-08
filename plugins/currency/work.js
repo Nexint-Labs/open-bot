@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, workCheck, expGain } = require('../../functions/currency.js');
+const { balanceCheck, workCheck, expGain , updateMulti } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { dmNotify } = require('../../functions/notify.js');
 const { jobs, choiceCount } = require('./config.js')
@@ -45,6 +45,7 @@ module.exports = {
 			return;
 		}
 		let balanceUser = await balanceCheck(guildMember);
+        balanceUser.multiplier = await updateMulti(guildMember);
 		let workUser = await workCheck(guildMember);
 		if (workUser.jobId == -1) {
 			await interaction.editReply({

@@ -231,6 +231,7 @@ module.exports = {
             await bank.destroy({ where: { userId: interaction.user.id } })
             await miscinfo.destroy({ where: { userId: interaction.user.id } })
             await work.destroy({ where: { userId: interaction.user.id } })
+            await require('../../functions/currency.js').deleteItems(interaction.user.id);
 
             await optOut.create({
                 author: interaction.user.id,
