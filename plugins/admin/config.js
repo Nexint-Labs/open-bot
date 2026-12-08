@@ -1,3 +1,4 @@
+const { setUpdates } = require("../../functions/developer.js");
 const { InteractionContextType, SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require("discord.js");
 const { setChannel, setWord, setMemberMessage } = require("../../functions/legacyModeration.js");
 
@@ -6,6 +7,29 @@ module.exports = {
     data: new SlashCommandBuilder()
         .setName('config')
         .setDescription('Configuration commands. Only accessable to server admins.')
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('updates')
+                .setDescription('Enables / disables updates from the bot owner to this channel.')
+                .addStringOption(option =>
+                    option
+                        .setName('value')
+                        .setRequired(true)
+                        .setDescription('Choose to enable or disable updates here.')
+                        .addChoices(
+                            { name: 'Enable', value: 'enable' },
+                            { name: 'Disable', value: 'disable' },
+                        ))
+                .addStringOption(option =>
+                    option
+                        .setName('channel')
+                        .setRequired(true)
+                        .setDescription('Which channel?')
+                        .addChoices(
+                            { name: 'update', value: 'update' },
+                            { name: 'test', value: 'test' },
+                            { name: 'announcements', value: 'announcements' },
+                        )))
         .addSubcommand(subcommand =>
             subcommand
                 .setName('blacklist')
@@ -133,7 +157,12 @@ module.exports = {
         const enabled = interaction.options.getString("value") === "enable";
         const channelId = interaction.channelId;
 
-        if (name === "blacklist") {
+        if (name === "updates") {
+            if (!interaction.channel?.isSendable() || !interaction.appPermissions?.has(PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages)) {
+                return await interaction.editReply("I cannot send updates in this channel.");
+            }
+            await setUpdates(channelId, interaction.options.getString("channel", true), enabled);
+        } else if (name === "blacklist") {
             const word = interaction.options.getString("word")?.trim().toLowerCase();
             const strict = interaction.options.getString("strict") === "true";
             if (!enabled && !word) {
