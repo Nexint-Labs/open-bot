@@ -237,6 +237,7 @@ module.exports = {
             await optOut.create({
                 author: interaction.user.id,
             });
+                    await require('../../functions/marriage.js').deleteMarriageData(interaction.user.id);
             await interaction.editReply({
                 content: "Opted out from data collection! - Note that your ID is still stored to opt you out.\n\n-# Certain services will not work for you. Moderation functions and notification settings in this bot still require your username and / or ID.",
                 flags: MessageFlags.Ephemeral
@@ -245,6 +246,7 @@ module.exports = {
         }
         catch (error) {
             if (error.name === 'SequelizeUniqueConstraintError') {
+                await require('../../functions/marriage.js').deleteMarriageData(interaction.user.id);
                 await interaction.editReply({ content: "Already opted out.", flags: MessageFlags.Ephemeral });
                 log.info(`${interaction.user.id} has already opted out.`);
                 return
