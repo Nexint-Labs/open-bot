@@ -815,6 +815,14 @@ const transferItems = async function (sender, recipient, id, qty) {
     });
 };
 
+const deleteCurrencyData = async function (userId) {
+    await withTransaction(async transaction => {
+        for (const model of [balance, bank, miscinfo, work, itemsdb, multi]) {
+            await model.destroy({ where: { userId }, transaction });
+        }
+    });
+};
+
 const reset = async function () {
     await withTransaction(async transaction => {
         for (const model of [balance, bank, miscinfo, work, itemsdb, multi]) {
@@ -835,6 +843,7 @@ module.exports = {
     moveBankBalance,
     payUser,
     transferItems,
+    deleteCurrencyData,
     begForCoins,
     reset,
     initItems,

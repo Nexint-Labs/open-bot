@@ -16,7 +16,7 @@ const chatLog = devdb.define("chatLog", {
 });
 
 const users = devdb.define("users", {
-    author: DataTypes.STRING,
+    author: { type: DataTypes.STRING, unique: true },
     allowedChannel: DataTypes.STRING
 });
 
@@ -53,7 +53,15 @@ const allowBroadcast = async function (id, category) {
         return false;
     }
     await init();
-    await users.findOrCreate({ where: { author: id, allowedChannel: category } });
+    // The original users table has a unique author constraint.
+    await devdb.transaction({ type: Transaction.TYPES.IMMEDIATE }, async transaction => {
+        const row = await users.findOne({ where: { author: id }, transaction });
+        if (row) {
+            await row.update({ allowedChannel: category }, { transaction });
+        } else {
+            await users.create({ author: id, allowedChannel: category }, { transaction });
+        }
+    });
     return true;
 };
 
@@ -94,15 +102,15 @@ const broadcast = async function (interaction, category, message, ownerUpdate) {
     }
 
     const rows = await updates.findAll({ where: { channel: category, type: "channel" } });
-    const seen = new Set();
+    const seen = Object.create(null);
     let sent = 0;
     let failed = 0;
 
     for (const row of rows) {
-        if (seen.has(row.channelId)) {
+        if (seen[row.channelId]) {
             continue;
         }
-        seen.add(row.channelId);
+        seen[row.channelId] = true;
 
         try {
             const channel = await interaction.client.channels.fetch(row.channelId);
@@ -137,6 +145,14 @@ const broadcast = async function (interaction, category, message, ownerUpdate) {
     return { sent, failed };
 };
 
+const deleteDeveloperData = async function (userId) {
+    await init();
+    await devdb.transaction({ type: Transaction.TYPES.IMMEDIATE }, async transaction => {
+        await chatLog.destroy({ where: { author: userId }, transaction });
+        await users.destroy({ where: { author: userId }, transaction });
+    });
+};
+
 const clearDeveloperData = async function (value) {
     await init();
     await devdb.transaction({ type: Transaction.TYPES.IMMEDIATE }, async transaction => {
@@ -158,5 +174,6 @@ module.exports = {
     denyBroadcast,
     canBroadcast,
     broadcast,
-    clearDeveloperData
+    clearDeveloperData,
+    deleteDeveloperData
 };

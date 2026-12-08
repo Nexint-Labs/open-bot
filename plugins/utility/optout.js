@@ -26,21 +26,6 @@ const optOut = sequelize.define('optout', {
     }
 });
 
-const users = sequelize.define('users', {
-    rulesViewed: {
-        type: Sequelize.BOOLEAN,
-        defaultValue: false,
-        allowNull: false,
-    },
-    author: {
-        type: Sequelize.STRING,
-        unique: true,
-    },
-    allowedChannel: {
-        type: Sequelize.STRING,
-    }
-});
-
 const hugs = fundb.define('hugs', {
     userId: {
         type: Sequelize.STRING,
@@ -102,156 +87,49 @@ const boop = fundb.define('boop', {
 });
 
 
-const chatLog = sequelize.define('chatLog', {
-    channelId: Sequelize.STRING,
-    content: Sequelize.TEXT,
-    author: Sequelize.STRING
-});
-
-const currency = new Sequelize('database', 'user', 'password', {
-    host: 'localhost',
-    dialect: 'sqlite',
-    logging: false,
-    // SQLite only
-    storage: 'currency.sqlite',
-});
-
-// Databases used.
-const balance = currency.define('balance', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    name: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.DOUBLE,
-    },
-    multiplier: {
-        type: Sequelize.DOUBLE,
-    },
-    bankValue: {
-        type: Sequelize.DOUBLE,
-    },
-});
-
-const bank = currency.define('bank', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    name: {
-        type: Sequelize.STRING,
-    },
-    value: {
-        type: Sequelize.DOUBLE,
-    },
-    maxValue: {
-        type: Sequelize.DOUBLE,
-    }
-});
-
-const miscinfo = currency.define('miscinfo', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    name: {
-        type: Sequelize.STRING,
-    },
-    exp: {
-        type: Sequelize.DOUBLE,
-    },
-    level: {
-        type: Sequelize.DOUBLE,
-    },
-    nextLevel: {
-        type: Sequelize.DOUBLE,
-    },
-    lastRobbed: {
-        type: Sequelize.STRING,
-    },
-    robbable: {
-        type: Sequelize.BOOLEAN,
-    },
-});
-
-const work = currency.define('work', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    name: {
-        type: Sequelize.STRING,
-    },
-    jobId: {
-        type: Sequelize.INTEGER,
-    },
-    wage: {
-        type: Sequelize.DOUBLE,
-    },
-    lastWorked: {
-        type: Sequelize.DOUBLE,
-    },
-    workCount: {
-        type: Sequelize.INTEGER,
-    }
-});
-
 module.exports = {
     cooldown: 5,
     data: new SlashCommandBuilder()
         .setName('opt-out')
         .setDescription('Opt out from data collection. Disables certain features and anonymizes all future data.'),
     async execute(interaction) {
-        try {
-            await interaction.deferReply();
-            await chatLog.sync();
-            await hugs.sync();
-            await pat.sync();
-            await kiss.sync();
-            await hello.sync();
-            await users.sync();
-            await currency.sync();
-            await boop.sync();
-            await balance.sync();
-            await bank.sync();
-            await miscinfo.sync();
-            await work.sync();
-            await chatLog.destroy({ where: { author: interaction.user.id } })
-            await users.destroy({ where: { author: interaction.user.id } })
-            await hugs.destroy({ where: { userId: interaction.user.id } })
-            await hugs.destroy({ where: { huggedId: interaction.user.id } })
-            await kiss.destroy({ where: { userId: interaction.user.id } })
-            await kiss.destroy({ where: { kissedId: interaction.user.id } })
-            await hello.destroy({ where: { userId: interaction.user.id } })
-            await hello.destroy({ where: { helloId: interaction.user.id } })
-            await pat.destroy({ where: { userId: interaction.user.id } })
-            await pat.destroy({ where: { pattedId: interaction.user.id } })
-            await boop.destroy({ where: { userId: interaction.user.id } })
-            await boop.destroy({ where: { boopId: interaction.user.id } })
-            await balance.destroy({ where: { userId: interaction.user.id } })
-            await bank.destroy({ where: { userId: interaction.user.id } })
-            await miscinfo.destroy({ where: { userId: interaction.user.id } })
-            await work.destroy({ where: { userId: interaction.user.id } })
-            await require('../../functions/currency.js').deleteItems(interaction.user.id);
-            await require('../../functions/legacyActions.js').deleteActions(interaction.user.id);
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        const userId = interaction.user.id;
 
-            await optOut.create({
-                author: interaction.user.id,
+        // Mark first, so new commands see the opt-out immediately.
+        await optOut.sync();
+        await optOut.findOrCreate({ where: { author: userId } });
+
+        try {
+            await fundb.sync();
+            await fundb.transaction({ type: Sequelize.Transaction.TYPES.IMMEDIATE }, async transaction => {
+                const models = [
+                    { model: hugs, field: "huggedId" },
+                    { model: kiss, field: "kissedId" },
+                    { model: hello, field: "helloId" },
+                    { model: pat, field: "pattedId" },
+                    { model: boop, field: "boopId" }
+                ];
+
+                for (const entry of models) {
+                    const where = {};
+                    where[entry.field] = userId;
+                    await entry.model.destroy({ where: { userId }, transaction });
+                    await entry.model.destroy({ where, transaction });
+                }
             });
-                    await require('../../functions/marriage.js').deleteMarriageData(interaction.user.id);
-            await interaction.editReply({
-                content: "Opted out from data collection! - Note that your ID is still stored to opt you out.\n\n-# Certain services will not work for you. Moderation functions and notification settings in this bot still require your username and / or ID.",
-                flags: MessageFlags.Ephemeral
-            });
-            log.info(`${interaction.user.id} has opted out.`);
+
+            await require("../../functions/currency.js").deleteCurrencyData(userId);
+            await require("../../functions/legacyActions.js").deleteActions(userId);
+            await require("../../functions/marriage.js").deleteMarriageData(userId);
+            await require("../../functions/developer.js").deleteDeveloperData(userId);
+        } catch (error) {
+            console.error("Opt-out cleanup failed:", error);
+            await interaction.editReply("You are opted out, but some stored records could not be removed. Run /opt-out again to retry.");
+            return;
         }
-        catch (error) {
-            if (error.name === 'SequelizeUniqueConstraintError') {
-                await require('../../functions/marriage.js').deleteMarriageData(interaction.user.id);
-                await interaction.editReply({ content: "Already opted out.", flags: MessageFlags.Ephemeral });
-                log.info(`${interaction.user.id} has already opted out.`);
-                return
-            }
-            throw error;
-        }
-    },
+
+        await interaction.editReply("Opted out from data collection! - Note that your ID is still stored to opt you out.\n\n-# Certain services will not work for you. Moderation functions and notification settings in this bot still require your username and / or ID.");
+        log.info(interaction.user.id + " has opted out.");
+    }
 };

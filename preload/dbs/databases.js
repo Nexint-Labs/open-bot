@@ -197,6 +197,9 @@ module.exports = {
         await bypassLogs.sync();
         const deletedMessages = await messages.truncate()
         log.info(`${deletedMessages} messages deleted!`);
+        await moderation.close();
+        await sequelize.close();
+        await devdb.close();
     }
 }
 
