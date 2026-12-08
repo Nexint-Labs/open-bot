@@ -1,27 +1,9 @@
 const { SlashCommandBuilder, MessageFlags, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck } = require('../../functions/currency.js');
+const { balanceCheck, transferAmount, payUser } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { dmNotify } = require('../../functions/notify.js');
 const { embedURL, embedIconURL, footerText, infoColor, devMode, devID, devMsg } = require('../../config.js');
-
-const Sequelize = require('sequelize');
-
-const sequelize = new Sequelize('database', 'user', 'password', {
-	host: 'localhost',
-	dialect: 'sqlite',
-	logging: false,
-	// SQLite only
-	storage: 'database.sqlite',
-});
-
-const currency = new Sequelize('database', 'user', 'password', {
-	host: 'localhost',
-	dialect: 'sqlite',
-	logging: false,
-	// SQLite only
-	storage: 'currency.sqlite',
-});
 
 module.exports = {
 	cooldown: 5,
@@ -80,19 +62,16 @@ module.exports = {
 		}
 		let newBalanceUser = await balanceCheck(guildMember);
 		let oldBalanceUser = await balanceCheck(interaction.user);
-		let transfer;
-		if (interaction.options.getInteger("zeros") === null) {
-			transfer = interaction.options.getInteger("coins");
-		} else {
-			transfer = interaction.options.getInteger("coins") * Math.pow(10, interaction.options.getInteger("zeros"));
-		}
-		if (interaction.options.getString("all") === "true") {
-			transfer = oldBalanceUser.value;
-		}
-		if (transfer === null || isNaN(transfer)) {
-			transfer = 0;
-		}
-		if (transfer > oldBalanceUser.value) {
+		let transfer = transferAmount(
+            interaction.options.getInteger("coins"),
+            interaction.options.getInteger("zeros"),
+            interaction.options.getString("all") === "true",
+            oldBalanceUser.value
+        );
+        if (transfer === null || !Number.isFinite(transfer)) {
+            transfer = 0;
+        }
+        if (transfer > oldBalanceUser.value) {
 			await interaction.editReply({
 				content: "You have insufficient funds to perform this action.",
 				flags: MessageFlags.Ephemeral
@@ -129,20 +108,24 @@ module.exports = {
 			const confirmation = await response.resource.message.awaitMessageComponent({ filter: collectorFilter, time: 30_000 });
 
 			if (confirmation.customId === 'confirm') {
-				oldBalanceUser.value -= transfer;
-				newBalanceUser.value += transfer;
-				await oldBalanceUser.save();
-				await newBalanceUser.save();
-				transfer = await abbrevBalance(transfer);
+				await confirmation.deferUpdate();
+                const payment = await payUser(interaction.user, guildMember, transfer);
+                if (payment.error) {
+                    await confirmation.editReply({ content: payment.error, components: [] });
+                    return;
+                }
+                oldBalanceUser = payment.senderBalance;
+                newBalanceUser = payment.recipientBalance;
+                transfer = await abbrevBalance(transfer);
 				let msg = `Gave ${newBalanceUser.name} ${transfer.displayValue} coins.\n\nYour new balance: ${(await abbrevBalance(oldBalanceUser.value)).displayValue} coins.\nTheir new balance: ${(await abbrevBalance(newBalanceUser.value)).displayValue} coins.`;
 				if (devMode) {
 					msg += "\n-# " + devMsg;
 				}
-				await confirmation.update({ content: msg, components: [] });
+				await confirmation.editReply({ content: msg, components: [] });
 				let result = await dmNotify(guildMember, `${interaction.user.displayName} has sent you ${transfer.displayValue} coins in the channel ${response.resource.message.url}!\nYour new balance: ${(await abbrevBalance(newBalanceUser.value)).displayValue} coins.`, null, null, embedURL, embedIconURL, footerText, infoColor)
-				if (result !== 0 && result.rawError.message != "Cannot send messages to this user") {
-					throw result;
-				}
+				if (result !== 0 && result?.code !== 50007) {
+                    console.error("Payment notification failed:", result);
+                }
 			} else if (confirmation.customId === 'cancel') {
 				await confirmation.update({ content: 'Payment cancelled.', components: [] });
 			}
@@ -152,7 +135,7 @@ module.exports = {
 				error.name === "Error [InteractionCollectorError]"
 			) {
 				await interaction.editReply({
-					content: "Confirmation not received within 2 minutes, cancelling.",
+					content: "Confirmation not received within 30 seconds, cancelling.",
 					components: []
 				});
 				return;
