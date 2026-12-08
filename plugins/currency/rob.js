@@ -1,27 +1,9 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, miscCheck, expGain } = require('../../functions/currency.js');
+const { robUser, expGain } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { dmNotify } = require('../../functions/notify.js');
 const { embedURL, embedIconURL, footerText, infoColor, devMode, devID, devMsg } = require('../../config.js');
-
-const Sequelize = require('sequelize');
-
-const sequelize = new Sequelize('database', 'user', 'password', {
-	host: 'localhost',
-	dialect: 'sqlite',
-	logging: false,
-	// SQLite only
-	storage: 'database.sqlite',
-});
-
-const currency = new Sequelize('database', 'user', 'password', {
-	host: 'localhost',
-	dialect: 'sqlite',
-	logging: false,
-	// SQLite only
-	storage: 'currency.sqlite',
-});
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -63,76 +45,26 @@ module.exports = {
 			});
 			return;
 		}
-		let balanceUser = await balanceCheck(interaction.user);
-		let balanceRobbed = await balanceCheck(guildMember);
-		let miscRobbed = await miscCheck(guildMember);
-		let rng = Math.random();
-		if (balanceRobbed.value == 0) {
-			await interaction.editReply({
-				content: "You can't steal from anyone who has 0 coins.",
-				flags: MessageFlags.Ephemeral
-			});
-			return;
-		}
-		if (Math.floor(Date.now() / 1000) - miscRobbed.lastRobbed < 86400) {
-			let nextSteal = Number(miscRobbed.lastRobbed) + 86400;
-			await interaction.editReply({
-				content: `This user has already been stolen from in the past day. You may rob them again <t:${nextSteal}:R>.`,
-				flags: MessageFlags.Ephemeral
-			});
-			return;
-		}
-		if (balanceUser.value < 100) {
-			await interaction.editReply({
-				content: "You have insufficient funds to perform this action.",
-				flags: MessageFlags.Ephemeral
-			});
-			return;
-		}
-		if ((await miscCheck(interaction.user)).robbable == false) {
-			await interaction.editReply({
-				content: `You have opted out from being robbed. This command does not work for you.`,
-				flags: MessageFlags.Ephemeral
-			});
-			return;
-		}
-		if (miscRobbed.robbable == false) {
-			await interaction.editReply({
-				content: `This user has opted out from being robbed.`,
-				flags: MessageFlags.Ephemeral
-			});
-			return;
-		}
-		balanceUser.value -= 100;
-		miscRobbed.lastRobbed = Math.floor(Date.now() / 1000);
-		await miscRobbed.save();
-		await interaction.editReply({
-			content: `Robbing ${guildMember.displayName}...`
-		});
-		await delay(1000);
-		let addedCoins = 0;
-		let msg;
-		if (rng < 0.5) {
-			balanceRobbed.value += 100;
-			await balanceUser.save();
-			await balanceRobbed.save();
-			msg = `You tried stealing from ${guildMember.displayName}, but failed. They will be notified of your attempt.`
-		} else if (rng < 0.9) {
-			addedCoins = Math.floor(balanceRobbed.value / (4 + (Math.random() * 6))); // 10-25% of money gone lol
-			balanceUser.value += addedCoins + 100;
-			balanceRobbed.value -= addedCoins;
-			await balanceUser.save();
-			await balanceRobbed.save();
-			msg = `You stole from ${guildMember.displayName} and made ${(await abbrevBalance(addedCoins)).displayValue} coins.\n\nYour new balance: ${(await abbrevBalance(balanceUser.value)).displayValue} coins.`
-		} else {
-			addedCoins = balanceRobbed.value; // ALL OF UR MONEY GONE LOL
-			balanceUser.value += addedCoins + 100;
-			balanceRobbed.value -= addedCoins;
-			await balanceUser.save();
-			await balanceRobbed.save();
-			msg = `You stole ALL OF ${guildMember.displayName} COINS LOL and made ${(await abbrevBalance(addedCoins)).displayValue} coins.\n\nYour new balance: ${(await abbrevBalance(balanceUser.value)).displayValue} coins.`
-		}
-		let level = await expGain();
+		const robbery = await robUser(interaction.user, guildMember, 100, true);
+        if (robbery.error) {
+            await interaction.editReply({ content: robbery.error });
+            return;
+        }
+
+        const { balanceUser, balanceRobbed, addedCoins, rng } = robbery;
+        await interaction.editReply({ content: `Robbing ${guildMember.displayName}...` });
+        await delay(1000);
+
+        let msg;
+        if (rng < 0.5) {
+            msg = `You tried stealing from ${guildMember.displayName}, but failed. They will be notified of your attempt.`;
+        } else if (rng < 0.9) {
+            msg = `You stole from ${guildMember.displayName} and made ${(await abbrevBalance(addedCoins)).displayValue} coins.\nYour new balance: ${(await abbrevBalance(balanceUser.value)).displayValue} coins.`;
+        } else {
+            msg = `You stole ALL OF ${guildMember.displayName} COINS LOL and made ${(await abbrevBalance(addedCoins)).displayValue} coins.\nYour new balance: ${(await abbrevBalance(balanceUser.value)).displayValue} coins.`;
+        }
+
+        let level = await expGain(interaction.user);
 		if (level > 0) {
 			msg += `\n\nYou gained an additional level! Your level is now ${level}`;
 		}
@@ -151,8 +83,8 @@ module.exports = {
 		} else {
 			result = await dmNotify(guildMember, `${interaction.user.displayName} has robbed you of ${coins.displayValue} coins in the channel ${response.url}.\nYour new balance: ${(await abbrevBalance(balanceRobbed.value)).displayValue} coins.`, null, null, embedURL, embedIconURL, footerText, infoColor);
 		}
-		if (result !== 0 && result.rawError.message != "Cannot send messages to this user") {
-			throw result;
-		}
+		if (result !== 0 && result?.code !== 50007) {
+            console.error("Robbery notification failed:", result);
+        }
 	},
 };

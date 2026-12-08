@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { optOutIntChk } = require('../../functions/optOutIntChk.js');
-const { balanceCheck, expGain } = require('../../functions/currency.js');
+const { balanceCheck, expGain, transferAmount, settleGame } = require('../../functions/currency.js');
 const { abbrevBalance } = require('../../functions/abbrevValues.js');
 const { devMode, devID, devMsg, prodMultiplier, devMultiplier } = require('../../config.js');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -39,18 +39,15 @@ module.exports = {
 			return;
 		}
 		let balanceUser = await balanceCheck(guildMember);
-		let addedCoins;
-		if (interaction.options.getInteger("zeros") === null) {
-			addedCoins = interaction.options.getInteger("coins");
-		} else {
-			addedCoins = interaction.options.getInteger("coins") * Math.pow(10, interaction.options.getInteger("zeros"));
-		}
-		if (interaction.options.getString("all") === "true") {
-			addedCoins = balanceUser.value;
-		}
-		if (addedCoins === null || isNaN(addedCoins)) {
-			addedCoins = 0;
-		}
+		let addedCoins = transferAmount(
+            interaction.options.getInteger("coins"),
+            interaction.options.getInteger("zeros"),
+            interaction.options.getString("all") === "true",
+            balanceUser.value
+        );
+        if (!Number.isFinite(addedCoins)) {
+            addedCoins = 0;
+        }
 		if (addedCoins <= 0) {
 			await interaction.editReply({
 				content: "Coin value must be positive.",
@@ -66,7 +63,8 @@ module.exports = {
 			return;
 		}
 
-		// coinflip logic
+		const stake = addedCoins;
+		// snakeeyes logic
 		let rng = Math.ceil(Math.random() * 6);
 		let rng2 = Math.ceil(Math.random() * 6);
 		if (rng < 2 && rng2 < 2) {
@@ -74,8 +72,12 @@ module.exports = {
 		} else if (rng != rng2) {
 			addedCoins = addedCoins * -1;
 		}
-		balanceUser.value += addedCoins;
-		await balanceUser.save();
+		const settlement = await settleGame(guildMember, stake, addedCoins);
+        if (settlement.error) {
+            await interaction.editReply({ content: settlement.error });
+            return;
+        }
+        balanceUser = settlement.account;
 
 		// artificial delay to make it look interesting
 		for (let i = 0; i < 5; i++) {
