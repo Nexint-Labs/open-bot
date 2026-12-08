@@ -42,6 +42,51 @@ const Settings = db.define("portableSetting", {
     indexes: [{ unique: true, fields: ["guildId", "name"] }]
 });
 
+// Keep original warning records and track each imported row.
+const LegacyWarnings = db.define("warnings", {
+    userId: DataTypes.STRING,
+    reason: DataTypes.STRING,
+    issuer: DataTypes.STRING,
+    server: DataTypes.STRING
+});
+
+const ImportedWarnings = db.define("portableWarningImport", {
+    legacyId: { type: DataTypes.INTEGER, primaryKey: true }
+});
+
+const importWarnings = async function (guildId, transaction) {
+    const rows = await LegacyWarnings.findAll({
+        where: { server: guildId },
+        order: [["id", "ASC"]],
+        transaction
+    });
+    let caseId = await Cases.max("caseId", { where: { guildId }, transaction });
+    caseId = caseId || 0;
+
+    for (const row of rows) {
+        const imported = await ImportedWarnings.findByPk(row.id, { transaction });
+        if (imported) {
+            continue;
+        }
+        let moderatorId = row.issuer;
+        const match = String(row.issuer ?? "").match(/\((\d+)\)$/);
+        if (match) {
+            moderatorId = match[1];
+        }
+        caseId++;
+        await Cases.create({
+            guildId,
+            caseId,
+            action: "warn",
+            userId: row.userId,
+            moderatorId,
+            reason: row.reason,
+            createdAt: row.createdAt
+        }, { transaction });
+        await ImportedWarnings.create({ legacyId: row.id }, { transaction });
+    }
+};
+
 let ready;
 
 const init = async function () {
@@ -59,6 +104,7 @@ const createModerationCase = async function (interaction, action, userId, reason
         await init();
         return await db.transaction({ type: Transaction.TYPES.IMMEDIATE }, async transaction => {
             const guildId = interaction.guildId;
+            await importWarnings(guildId, transaction);
             const last = await Cases.max("caseId", { where: { guildId }, transaction });
             const row = await Cases.create({
                 guildId,
@@ -79,6 +125,9 @@ const createModerationCase = async function (interaction, action, userId, reason
 const queryModerationCases = async function (interaction, userId, action = null) {
     try {
         await init();
+        await db.transaction({ type: Transaction.TYPES.IMMEDIATE }, async transaction => {
+            await importWarnings(interaction.guildId, transaction);
+        });
         const where = { guildId: interaction.guildId, userId };
         if (action !== null) {
             where.action = action;

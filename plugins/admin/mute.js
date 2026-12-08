@@ -1,39 +1,20 @@
-const { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, PermissionsBitField, MessageFlags, EmbedBuilder } = require('discord.js');
-const Sequelize = require('sequelize');
-const { log } = require('@nexint/lumina/core/log.mjs');
-const { embedURL, embedIconURL, footerText, devID, muteColor, infoColor } = require('../../config.js');
-const { calcDuration } = require('../../functions/duration.js')
-const moderation = new Sequelize('database', 'user', 'password', {
-	host: 'localhost',
-	dialect: 'sqlite',
-	logging: false,
-	// SQLite only
-	storage: 'moderation.sqlite',
-});
 
-const modlog = moderation.define('modlog', {
-	channelId: {
-		type: Sequelize.STRING,
-		unique: true,
-	},
-});
-
-const warnings = moderation.define('warnings', {
-	userId: {
-		type: Sequelize.STRING,
-	},
-	reason: {
-		type: Sequelize.STRING,
-	},
-	issuer: {
-		type: Sequelize.STRING,
-	},
-	server: {
-		type: Sequelize.STRING,
-	},
-});
+const { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { checkPerms } = require("../../functions/permissionCheck.js");
+const { replyContainer } = require("../../functions/portableReply.js");
+const { containerMaker } = require("../../functions/portableModeration.js");
+const { moderateContainer } = require("../../functions/portableModeration.js");
+const { createModerationCase } = require("../../functions/portableModeration.js");
+const { calcDuration } = require('../../functions/calcDuration.js');
+const { getUsername } = require('../../functions/getUsername.js');
 
 module.exports = {
+    module: "mod",
+
+    helpMenu: [
+        `- /mute: Mutes someone.`
+    ],
+
 	cooldown: 5,
 	data: new SlashCommandBuilder()
 		.setName('mute')
@@ -69,132 +50,64 @@ module.exports = {
 		.setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
 		.setContexts(InteractionContextType.Guild),
 	async execute(interaction) {
+        await interaction.deferReply();
 		// interaction.user is the object representing the User who ran the command
 		// interaction.member is the GuildMember object, which represents the user in the specific guild
-		if (interaction.guild != null) {
-			if (interaction.member.permissions.has(PermissionsBitField.Flags.ModerateMembers)) {
-				if (interaction.options.getUser("user").id == interaction.user.id && !(interaction.member.permissions.has(PermissionsBitField.Flags.Administrator))) {
-					await interaction.reply({ content: "You don't have permission to mute yourself.", flags: MessageFlags.Ephemeral });
-					return;
-				}
-				let guildMember = await interaction.guild.members.fetch(interaction.options.getUser("user").id);
-				if (guildMember.moderatable) {
-					if (interaction.member.roles.highest.comparePositionTo(guildMember.roles.highest) <= 0) {
-						await interaction.reply({ content: `You don't have permission to mute ${guildMember.user.username}.`, flags: MessageFlags.Ephemeral });
-					} else {
-						let muteReason;
-						if (interaction.options.getString('reason') == null) {
-							muteReason = "No reason given.";
-						} else {
-							muteReason = interaction.options.getString('reason');
-						}
-						// log for mod channel
-						const modChannelIDs = await modlog.findAll();
-						let modChannelBool = false;
-						let modTemp = false;
-						let modChannel;
-						for (let i = 0; i < modChannelIDs.length; i++) {
-							let channel = client.channels.cache.get(modChannelIDs[i].channelId)
-							if (channel.guildId == interaction.guild.id) {
-								modChannelBool = true;
-								modTemp = true;
-								modChannel = await client.channels.fetch(modChannelIDs[i].channelId);
-							}
-							if (modTemp) {
-								modTemp = false;
-								if (!(modChannel.permissionsFor(channel.guild.members.me).has(['ViewChannel', 'SendMessages'], true))) {
-									modlog.destroy({
-										where: {
-											channelId: modChannelIDs[i].channelId
-										}
-									})
-									modChannelBool = false;
-								}
-							}
-						}
-
-						// mute duration lol
-						let durationTime = interaction.options.getInteger('duration');
-						let durationUnit = interaction.options.getString('unit');
-						const duration = await calcDuration(durationTime, durationUnit);
-						log.info(duration);
-						if (duration > (24 * 60 * 60 * 28)) {
-							await interaction.reply({ content: `The duration of ${durationTime}${durationUnit} is too long.`, flags: MessageFlags.Ephemeral })
-						}
-						if (duration < 1) {
-							await interaction.reply({ content: `The duration of ${durationTime}${durationUnit} is invalid.`, flags: MessageFlags.Ephemeral })
-						}
-
-						// warn system
-						await warnings.create({
-							userId: guildMember.id,
-							reason: muteReason + `\n-# This mute expires <t:${Math.floor(Date.now() / 1000) + duration}:R>.`,
-							issuer: `${interaction.user.username} (${interaction.user.id})`,
-							server: interaction.guildId,
-						});
-
-						const warnListUser = await warnings.findAll({
-							where: {
-								userId: guildMember.id,
-								server: interaction.guildId,
-							}
-						});
-						const muteEmbed = new EmbedBuilder()
-							.setColor(muteColor)
-							.setTitle(`Muted (Warning ${warnListUser.length})`)
-							.setURL(embedURL)
-							//.setAuthor({ name: 'Moderation Event', iconURL: embedIconURL, url: embedURL })
-							.setDescription(`You have been muted by \`${interaction.user.username}\` for: \`${muteReason}\`.\nThis mute expires <t:${Math.floor(Date.now() / 1000) + duration}:R>.`)
-							.setThumbnail(embedURL)
-							// .addFields({ name: 'Inline field title', value: 'Some value here', inline: true })
-							// .setImage('https://i.imgur.com/AfFp7pu.png')
-							.setTimestamp()
-							.setFooter({ text: footerText, iconURL: embedIconURL });
-						if (modChannelBool) {
-							const muteEmbed2 = new EmbedBuilder()
-								.setColor(muteColor)
-								.setTitle(`Muted (Warning ${warnListUser.length})`)
-								.setURL(embedURL)
-								//.setAuthor({ name: 'Moderation Event', iconURL: embedIconURL, url: embedURL })
-								.setDescription(`\`${guildMember.user}\` (\`${guildMember.user.username}\`) has been muted by \`${interaction.user.username}\` (\`${interaction.user.id}\`) for ${durationTime}${durationUnit}, with the reason \`${muteReason}\`.\n-# This mute has been logged as a warning, and they now have ${warnListUser.length} warning(s).`)
-								.setThumbnail(embedURL)
-								// .addFields({ name: 'This message has been deleted: ', value: `\`${msg.cleanContent}\``, inline: true })
-								// .setImage('https://i.imgur.com/AfFp7pu.png')
-								.setTimestamp()
-								.setFooter({ text: footerText, iconURL: embedIconURL });
-							await modChannel.send({ embeds: [muteEmbed2] });
-						}
-						try {
-							await guildMember.send({ embeds: [muteEmbed] });
-						} catch (error) {
-							await interaction.reply({ content: `Muted member "${guildMember.user.username}" for ${durationTime}${durationUnit} with the reason ${muteReason}, but could not DM the user.`, flags: MessageFlags.Ephemeral });
-							const muteEmbed3 = new EmbedBuilder()
-								.setColor(infoColor)
-								.setTitle(`Info Event`)
-								.setURL(embedURL)
-								.setDescription(`The user \`${guildMember.user}\` (\`${guildMember.user.username}\`) could not be DMed. Reason: \`${error}\``)
-								.setThumbnail(embedURL)
-								.setTimestamp()
-								.setFooter({ text: footerText, iconURL: embedIconURL });
-							await modChannel.send({ embeds: [muteEmbed3] });
-							await guildMember.timeout(duration * 1000);
-							return;
-						}
-						guildMember.timeout(duration * 1000);
-						await interaction.reply({ content: `Muted member "${guildMember.user.username}" for ${durationTime}${durationUnit} for reason ${muteReason}`, flags: MessageFlags.Ephemeral });
-						log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) muted ${guildMember.user.username} (${interaction.options.getString('id')}).`);
-					}
-				} else {
-					await interaction.reply({ content: `I don't have permission to mute ${guildMember.user.username}`, flags: MessageFlags.Ephemeral });
-				}
-			} else {
-				await interaction.reply({ content: "You don't have mute permissions.", flags: MessageFlags.Ephemeral });
-			}
-
-
+		const targetUser = interaction.options.getUser("user", true);
+		const durationInput = String(interaction.options.getInteger("duration", true)) + interaction.options.getString("unit", true);
+		const targetMember =
+			interaction.options.getMember("user") ??
+			await interaction.guild.members.fetch(targetUser.id).catch(() => null);
+		let reason;
+		if (interaction.options.getString('reason') == null) {
+			reason = "No reason given.";
 		} else {
-			await interaction.reply("This command does not work in DMs. Try again in a server!")
+			reason = interaction.options.getString('reason');
 		}
-		return;
+
+		const perms = await checkPerms(interaction, "mute", targetUser, targetMember);
+		if (perms.error) {
+			await replyContainer(interaction, "Mute", [perms.desc], "mute");
+			return;
+		}
+
+		// Validate the duration.
+		const duration = calcDuration(durationInput);
+
+		if (duration === null) {
+			await replyContainer(interaction, "Mute", ["Invalid duration. Examples: 30s, 15m, 2h, 7d. Maximum: 28 days."], "mute");
+			return;
+		}
+
+		// Notify the user.
+		const container = await containerMaker(interaction, `${reason}\nDuration: ${durationInput}`, "mute");
+		try {
+			await targetUser.send({
+				embeds: [container],
+				
+			});
+		} catch (error) {
+			await moderateContainer(interaction.client, interaction.guild.id, "info", `I tried muting ${getUsername(targetUser)}, but I could not DM them!`);
+		}
+
+		// Apply the timeout.
+		try {
+			await targetMember.timeout(duration * 1000, reason);
+		} catch (error) {
+			await replyContainer(interaction, "Mute", [`Failed to mute ${getUsername(targetUser)}: ${error.message}`], "mute");
+			return;
+		}
+
+		// Create the moderation case.
+		const result = await createModerationCase(interaction, "mute", targetUser.id, `${reason} | Duration: ${durationInput}`);
+
+		if (result.error) {
+			await replyContainer(interaction, "Mute", [`${getUsername(targetUser)} was timed out for ${durationInput}, but the moderation case could not be saved.\nReason: ${reason}.`], "mute");
+		} else {
+			await replyContainer(interaction, "Mute", [`Muted ${getUsername(targetUser)} for ${durationInput}.\nReason: ${reason}.\nCase ID: #${result.case.caseId}`], "mute");
+		}
+
+		// Confirm the action.
+		await moderateContainer(interaction.client, interaction.guildId, "mute", `${reason}\nDuration: ${durationInput}`, null, interaction.user, targetUser, result.error ? null : result.case.caseId);
 	},
 };

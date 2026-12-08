@@ -1,23 +1,19 @@
-const { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, PermissionsBitField, MessageFlags, EmbedBuilder } = require('discord.js');
-const Sequelize = require('sequelize');
-const { log } = require('@nexint/lumina/core/log.mjs');
-const { embedURL, embedIconURL, footerText, devID, kickColor, infoColor } = require('../../config.js');
-const moderation = new Sequelize('database', 'user', 'password', {
-	host: 'localhost',
-	dialect: 'sqlite',
-	logging: false,
-	// SQLite only
-	storage: 'moderation.sqlite',
-});
 
-const modlog = moderation.define('modlog', {
-	channelId: {
-		type: Sequelize.STRING,
-		unique: true,
-	},
-});
+const { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { checkPerms } = require('../../functions/permissionCheck.js');
+const { replyContainer } = require("../../functions/portableReply.js");
+const { containerMaker } = require('../../functions/portableModeration.js');
+const { moderateContainer } = require('../../functions/portableModeration.js');
+const { createModerationCase } = require('../../functions/portableModeration.js');
+const { getUsername } = require('../../functions/getUsername.js');
 
 module.exports = {
+    module: "mod",
+
+    helpMenu: [
+        `- /kick: Kicks someone.`
+    ],
+
 	cooldown: 5,
 	data: new SlashCommandBuilder()
 		.setName('kick')
@@ -36,105 +32,50 @@ module.exports = {
 		.setDefaultMemberPermissions(PermissionFlagsBits.KickMembers)
 		.setContexts(InteractionContextType.Guild),
 	async execute(interaction) {
-		// interaction.user is the object representing the User who ran the command
-		// interaction.member is the GuildMember object, which represents the user in the specific guild
-		if (interaction.guild != null) {
-			if (interaction.member.permissions.has(PermissionsBitField.Flags.KickMembers)) {
-                if(interaction.options.getUser("user").id == interaction.user.id && !(interaction.member.permissions.has(PermissionsBitField.Flags.Administrator))){
-                    await interaction.reply({ content: "You don't have permission to kick yourself.", flags: MessageFlags.Ephemeral });
-                    return;
-                }
-				let guildMember = await interaction.guild.members.fetch(interaction.options.getUser("user").id);
-				if (guildMember.kickable) {
-					if (interaction.member.roles.highest.comparePositionTo(guildMember.roles.highest) <= 0) {
-						await interaction.reply({ content: `You don't have permission to kick ${guildMember.user.username}.`, flags: MessageFlags.Ephemeral });
-					} else {
-						let kickReason;
-						if (interaction.options.getString('reason') == null) {
-							kickReason = "No reason given.";
-						} else {
-							kickReason = interaction.options.getString('reason');
-						}
-						// log for mod channel
-						const modChannelIDs = await modlog.findAll();
-						let modChannelBool = false;
-						let modTemp = false;
-						let modChannel;
-						for (let i = 0; i < modChannelIDs.length; i++) {
-							let channel = client.channels.cache.get(modChannelIDs[i].channelId)
-							if (channel.guildId == interaction.guild.id) {
-								modChannelBool = true;
-								modTemp = true;
-								modChannel = await client.channels.fetch(modChannelIDs[i].channelId);
-							}
-							if (modTemp) {
-								modTemp = false;
-								if (!(modChannel.permissionsFor(channel.guild.members.me).has(['ViewChannel', 'SendMessages'], true))) {
-									modlog.destroy({
-										where: {
-											channelId: modChannelIDs[i].channelId
-										}
-									})
-									modChannelBool = false;
-								}
-							}
-						}
-						const kickEmbed = new EmbedBuilder()
-							.setColor(kickColor)
-							.setTitle(`Kicked`)
-							.setURL(embedURL)
-							//.setAuthor({ name: 'Moderation Event', iconURL: embedIconURL, url: embedURL })
-							.setDescription(`You have been kicked by \`${interaction.user.username}\` for: \`${kickReason}\`.`)
-							.setThumbnail(embedURL)
-							// .addFields({ name: 'Inline field title', value: 'Some value here', inline: true })
-							// .setImage('https://i.imgur.com/AfFp7pu.png')
-							.setTimestamp()
-							.setFooter({ text: footerText, iconURL: embedIconURL });
-						if (modChannelBool) {
-							const kickEmbed2 = new EmbedBuilder()
-								.setColor(kickColor)
-								.setTitle(`Kicked`)
-								.setURL(embedURL)
-								//.setAuthor({ name: 'Moderation Event', iconURL: embedIconURL, url: embedURL })
-								.setDescription(`\`${guildMember.user}\` (\`${guildMember.user.username}\`) has been kicked by \`${interaction.user.username}\` (\`${interaction.user.id}\`) for: \`${kickReason}\`.`)
-								.setThumbnail(embedURL)
-								// .addFields({ name: 'This message has been deleted: ', value: `\`${msg.cleanContent}\``, inline: true })
-								// .setImage('https://i.imgur.com/AfFp7pu.png')
-								.setTimestamp()
-								.setFooter({ text: footerText, iconURL: embedIconURL });
-							await modChannel.send({ embeds: [kickEmbed2] });
-						}
-						try {
-							await guildMember.send({ embeds: [kickEmbed] });
-						} catch (error) {
-							await interaction.reply({ content: `Kicked member "${guildMember.user.username}" for reason ${kickReason}, but could not DM the user.`, flags: MessageFlags.Ephemeral });
-							const kickEmbed3 = new EmbedBuilder()
-								.setColor(infoColor)
-								.setTitle(`Info Event`)
-								.setURL(embedURL)
-								.setDescription(`The user \`${guildMember.user}\` (\`${guildMember.user.username}\`) could not be DMed. Reason: \`${error}\``)
-								.setThumbnail(embedURL)
-								.setTimestamp()
-								.setFooter({ text: footerText, iconURL: embedIconURL });
-							await modChannel.send({ embeds: [kickEmbed3] });
-							await guildMember.kick({ reason: kickReason });
-							return;
-						}
-						guildMember.kick({ reason: kickReason });
-						await interaction.reply({ content: `Kicked member "${guildMember.user.username}" for reason ${kickReason}`, flags: MessageFlags.Ephemeral });
-						log.info(`The user \`${interaction.user.id}\` (${interaction.user.username}) kicked ${guildMember.user.username} (${interaction.options.getString('id')}).`);
-					}
-				} else {
-					await interaction.reply({ content: `I don't have permission to kick ${guildMember.user.username}`, flags: MessageFlags.Ephemeral });
-				}
-			} else {
-				await interaction.reply({ content: "You don't have kick permissions.", flags: MessageFlags.Ephemeral });
-			}
+        await interaction.deferReply();
 
-
+		const targetUser = interaction.options.getUser("user", true);
+		const targetMember =
+			interaction.options.getMember("user") ??
+			await interaction.guild.members.fetch(targetUser.id).catch(() => null);
+		let reason;
+		if (interaction.options.getString('reason') == null) {
+			reason = "No reason given.";
 		} else {
-			await interaction.reply("This command does not work in DMs. Try again in a server!")
+			reason = interaction.options.getString('reason');
 		}
-		return;
+
+		const perms = await checkPerms(interaction, "kick", targetUser, targetMember);
+		if (perms.error) {
+			await replyContainer(interaction, "Kicks", [perms.desc], "kick");
+			return;
+		}
+
+		const container = await containerMaker(interaction, reason, "kick");
+		try {
+			await targetUser.send({
+				embeds: [container],
+				
+			});
+		} catch (error) {
+			await moderateContainer(interaction.client, interaction.guild.id, "info", `I tried kicking ${getUsername(targetUser)}, but I could not DM them!`);
+		}
+
+		try {
+			await targetMember.kick(reason);
+		} catch (error) {
+			await replyContainer(interaction, "Kicks", [`Failed to kick user ${getUsername(targetUser)}: ${error.message}`], "kick");
+			return;
+		}
+
+		const result = await createModerationCase(interaction, "kick", targetUser.id, reason);
+
+		if (result.error) {
+			await replyContainer(interaction, "Kicks", [`${getUsername(targetUser)} was kicked, but the moderation case could not be saved.\nError: ${result.desc}`], "kick");
+		} else {
+			await replyContainer(interaction, "Kicks", [`Kicked member ${getUsername(targetUser)}\nReason: ${reason}.\nCase ID: #${result.case.caseId}`], "kick");
+		}
+
+		await moderateContainer(interaction.client, interaction.guild.id, "kick", `${reason}.`, null, interaction.user, targetUser, result.error ? null : result.case.caseId);
 	},
 };

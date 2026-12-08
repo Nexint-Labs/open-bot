@@ -1,14 +1,32 @@
-const {SlashCommandBuilder,EmbedBuilder}=require("discord.js");
-const {items}=require("./config.js");
-const {balanceCheck,buyItem,queryItem,convItem,consumeItem,updateMulti,queryMulti}=require("../../functions/currency.js");
-const {optOutIntChk}=require("../../functions/optOutIntChk.js");
-const {openLootBox}=require("../../functions/lootBox.js");
-const data=new SlashCommandBuilder().setName("items").setDescription("Shop, inventory and item effects.")
-.addSubcommand(s=>s.setName("shop").setDescription("List purchasable items.").addIntegerOption(o=>o.setName("page").setDescription("Page").setMinValue(1)))
-.addSubcommand(s=>s.setName("inventory").setDescription("View your inventory.").addIntegerOption(o=>o.setName("page").setDescription("Page").setMinValue(1)))
-.addSubcommand(s=>s.setName("buy").setDescription("Buy items.").addIntegerOption(o=>o.setName("id").setDescription("Item ID").setRequired(true).setMinValue(0)).addIntegerOption(o=>o.setName("qty").setDescription("Quantity").setMinValue(1)))
-.addSubcommand(s=>s.setName("use").setDescription("Consume items.").addIntegerOption(o=>o.setName("id").setDescription("Item ID").setRequired(true).setMinValue(0)).addIntegerOption(o=>o.setName("qty").setDescription("Quantity").setMinValue(1)))
-.addSubcommand(s=>s.setName("multipliers").setDescription("View active multipliers."));
+const { SlashCommandBuilder } = require("discord.js");
+const { items } = require("./config.js");
+const { balanceCheck, buyItem, queryItem, convItem, consumeItem, updateMulti, queryMulti } = require("../../functions/currency.js");
+const { optOutIntChk } = require("../../functions/optOutIntChk.js");
+const data = new SlashCommandBuilder()
+    .setName("items")
+    .setDescription("Shop, inventory and item effects.")
+    .addSubcommand(subcommand =>
+        subcommand.setName("shop").setDescription("List purchasable items.")
+            .addIntegerOption(option =>
+                option.setName("page").setDescription("Page").setMinValue(1)))
+    .addSubcommand(subcommand =>
+        subcommand.setName("inventory").setDescription("View your inventory.")
+            .addIntegerOption(option =>
+                option.setName("page").setDescription("Page").setMinValue(1)))
+    .addSubcommand(subcommand =>
+        subcommand.setName("buy").setDescription("Buy items.")
+            .addIntegerOption(option =>
+                option.setName("id").setDescription("Item ID").setRequired(true).setMinValue(0))
+            .addIntegerOption(option =>
+                option.setName("qty").setDescription("Quantity").setMinValue(1)))
+    .addSubcommand(subcommand =>
+        subcommand.setName("use").setDescription("Consume items.")
+            .addIntegerOption(option =>
+                option.setName("id").setDescription("Item ID").setRequired(true).setMinValue(0))
+            .addIntegerOption(option =>
+                option.setName("qty").setDescription("Quantity").setMinValue(1)))
+    .addSubcommand(subcommand =>
+        subcommand.setName("multipliers").setDescription("View active multipliers."));
 
 const executeItems = async function (interaction, subcommand) {
     await interaction.deferReply();
@@ -65,14 +83,10 @@ const executeItems = async function (interaction, subcommand) {
         if (!item.effects.consumable) {
             return await interaction.editReply("Item is not consumable.");
         }
-        let rewards;
-        if (id === 200 || id === 201) {
-            if (qty > 1000000) {
-                return await interaction.editReply("Maximum 1 million lootboxes.");
-            }
-            rewards = await openLootBox(String(id), qty);
+        if ((id === 200 || id === 201) && qty > 1000000) {
+            return await interaction.editReply("Maximum 1 million lootboxes.");
         }
-        const result = await consumeItem(interaction.user, id, qty, rewards);
+        const result = await consumeItem(interaction.user, id, qty);
         if (!result) {
             return await interaction.editReply("Insufficient items.");
         }
@@ -87,11 +101,11 @@ const executeItems = async function (interaction, subcommand) {
     if (page > pages) {
         return await interaction.editReply("Page must be between 1 and " + pages + ".");
     }
-    const embed = new EmbedBuilder()
-        .setTitle("Items: " + subcommand)
-        .setDescription(lines.slice((page - 1) * 15, page * 15).join("\n") || "No items.")
-        .setFooter({ text: "Page " + page + "/" + pages });
-    await interaction.editReply({ embeds: [embed] });
+    let content = "**Items: " + subcommand + "**\n";
+    const pageLines = lines.slice((page - 1) * 15, page * 15);
+    content += pageLines.join("\n") || "No items.";
+    content += "\n--- Page (" + page + "/" + pages + ") ---";
+    await interaction.editReply({ content: content.slice(0, 2000), allowedMentions: { parse: [] } });
 };
 
 module.exports = {

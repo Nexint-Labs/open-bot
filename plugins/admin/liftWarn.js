@@ -1,37 +1,19 @@
-const { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, PermissionsBitField, MessageFlags, EmbedBuilder } = require('discord.js');
-const Sequelize = require('sequelize');
-const { embedURL, embedIconURL, footerText, devID, pardonColor, infoColor } = require('../../config.js');
-const moderation = new Sequelize('database', 'user', 'password', {
-    host: 'localhost',
-    dialect: 'sqlite',
-    logging: false,
-    // SQLite only
-    storage: 'moderation.sqlite',
-});
 
-const modlog = moderation.define('modlog', {
-    channelId: {
-        type: Sequelize.STRING,
-        unique: true,
-    },
-});
-
-const warnings = moderation.define('warnings', {
-    userId: {
-        type: Sequelize.STRING,
-    },
-    reason: {
-        type: Sequelize.STRING,
-    },
-    issuer: {
-        type: Sequelize.STRING,
-    },
-    server: {
-        type: Sequelize.STRING,
-    },
-});
+const { InteractionContextType, PermissionFlagsBits, SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { checkPerms } = require('../../functions/permissionCheck.js');
+const { replyContainer } = require("../../functions/portableReply.js");
+const { containerMaker } = require('../../functions/portableModeration.js');
+const { moderateContainer } = require('../../functions/portableModeration.js');
+const { queryModerationCases, liftModerationCase } = require('../../functions/portableModeration.js');
+const { getUsername } = require('../../functions/getUsername.js');
 
 module.exports = {
+    module: "mod",
+
+    helpMenu: [
+        `- /liftwarn: Lifts a warning.`
+    ],
+
     cooldown: 5,
     data: new SlashCommandBuilder()
         .setName('liftwarn')
@@ -49,103 +31,63 @@ module.exports = {
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
         .setContexts(InteractionContextType.Guild),
     async execute(interaction) {
-        // interaction.user is the object representing the User who ran the command
-        // interaction.member is the GuildMember object, which represents the user in the specific guild
-        if (interaction.guild != null) {
-            if (interaction.member.permissions.has(PermissionsBitField.Flags.ManageMessages)) {
-
-                // cant lift self warn unless administrator
-                if(interaction.options.getUser("user").id == interaction.user.id && !(interaction.member.permissions.has(PermissionsBitField.Flags.Administrator))){
-                    await interaction.reply({ content: "You don't have permission to delete your own warns.", flags: MessageFlags.Ephemeral });
-                    return;
-                }
-                let guildMember = await interaction.guild.members.fetch(interaction.options.getUser("user").id);
-                if ((interaction.member.roles.highest.comparePositionTo(guildMember.roles.highest) <= 0)) {
-					await interaction.reply({ content: `You don't have permission to warn ${guildMember.user.username}.`, flags: MessageFlags.Ephemeral });
-                    return;
-				}
-                // log for mod channel
-                const modChannelIDs = await modlog.findAll();
-                let modChannelBool = false;
-                let modTemp = false;
-                let modChannel;
-                for (let i = 0; i < modChannelIDs.length; i++) {
-                    let channel = client.channels.cache.get(modChannelIDs[i].channelId)
-                    try {
-                        if (channel.guildId == interaction.guild.id) {
-                            modChannelBool = true;
-                            modTemp = true;
-                            modChannel = await client.channels.fetch(modChannelIDs[i].channelId);
-                        }
-                    } catch { }
-                    if (modTemp) {
-                        modTemp = false;
-                        if (!(modChannel.permissionsFor(channel.guild.members.me).has(['ViewChannel', 'SendMessages'], true))) {
-                            modlog.destroy({
-                                where: {
-                                    channelId: modChannelIDs[i].channelId
-                                }
-                            })
-                            modChannelBool = false;
-                        }
-                    }
-                }
-                const warnListUser = await warnings.findAll({
-                    where: {
-                        userId: guildMember.id,
-						server: interaction.guildId,
-                    }
-                });
-                let warnCase = interaction.options.getInteger('case');
-                if (warnCase < 1) {
-                    warnCase = 1;
-                }
-                if (warnListUser.length >= warnCase) {
-                    const warnEmbed = new EmbedBuilder()
-                        .setColor(pardonColor)
-                        .setTitle(`Lifted Warning ${warnCase}`)
-                        .setURL(embedURL)
-                        .setDescription(`Your warn for \`${warnListUser[warnCase - 1].reason}\` has been lifted. You now have ${warnListUser.length - 1} warnings on ${interaction.guild}.`)
-                        .setThumbnail(embedURL)
-                        .setTimestamp()
-                        .setFooter({ text: footerText, iconURL: embedIconURL });
-                    if (modChannelBool) {
-                        const warnEmbed2 = new EmbedBuilder()
-                            .setColor(pardonColor)
-                            .setTitle(`Lifted Warning (Case ${warnCase} / ${warnListUser.length})`)
-                            .setURL(embedURL)
-                            .setDescription(`The warn for \`${guildMember.user}\` (\`${guildMember.user.username}\`), with the reason ${warnListUser[warnCase - 1].reason}, has been pardoned by ${interaction.user.username} (${interaction.user.id}). They now have ${warnListUser.length - 1} warning(s).`)
-                            .setThumbnail(embedURL)
-                            .setTimestamp()
-                            .setFooter({ text: footerText, iconURL: embedIconURL });
-                        await modChannel.send({ embeds: [warnEmbed2] });
-                    }
-                    warnListUser[warnCase - 1].destroy();
-                    try {
-                        await guildMember.send({ embeds: [warnEmbed] });
-                    } catch (error) {
-                        await interaction.reply({ content: `Wiped warn case ${warnCase} from user \`${guildMember.user.username}\`, but could not DM the user.`, flags: MessageFlags.Ephemeral });
-                        const warnEmbed3 = new EmbedBuilder()
-                            .setColor(infoColor)
-                            .setTitle(`Info Event`)
-                            .setURL(embedURL)
-                            .setDescription(`The user \`${guildMember.user}\` (\`${guildMember.user.username}\`) could not be DMed. Reason: \`${error}\``)
-                            .setThumbnail(embedURL)
-                            .setTimestamp()
-                            .setFooter({ text: footerText, iconURL: embedIconURL });
-                        await modChannel.send({ embeds: [warnEmbed3] });
-                        return;
-                    }
-                    await interaction.reply({ content: `Wiped warn case ${warnCase} from user \`${guildMember.user.username}\`.`, flags: MessageFlags.Ephemeral });
-                } else {
-                    await interaction.reply({ content: "Invalid case.", flags: MessageFlags.Ephemeral });
-                }
-            } else {
-                await interaction.reply({ content: "You don't have warn permissions.", flags: MessageFlags.Ephemeral });
-            }
-        } else {
-            await interaction.reply("This command does not work in DMs. Try again in a server!")
+        await interaction.deferReply();
+        const targetUser = interaction.options.getUser("user", true);
+        const caseId = interaction.options.getInteger("case", true);
+        const targetMember =
+            interaction.options.getMember("user") ??
+            await interaction.guild.members.fetch(targetUser.id).catch(() => null);
+        const reason = "Warning lifted by a moderator."; else {
+            reason = interaction.options.getString('reason');
         }
-        return;
+
+        const perms = await checkPerms(interaction, "warn", targetUser, targetMember);
+        if (perms.error) {
+            await replyContainer(interaction, "Warns", [perms.desc], "warn");
+            return;
+        }
+
+        // Verify that this case belongs to the selected user.
+        const query = await queryModerationCases(interaction, targetUser.id, "warn");
+
+        if (query.error) {
+            await replyContainer(interaction, "Error", [query.desc], "warn");
+            return;
+        }
+
+        const warning = query.cases.find(
+            item => item.caseId === caseId
+        );
+
+        if (!warning) {
+            await replyContainer(interaction, "Error", [`Warning case #${caseId} does not belong to ${getUsername(targetUser)}.`], "warn");
+            return;
+        }
+
+        if (warning.liftedAt !== null) {
+            await replyContainer(interaction, "Error", [`Warning case #${caseId} has already been lifted.`], "warn");
+            return;
+        }
+
+        // Lift the warning.
+        const result = await liftModerationCase(interaction, caseId);
+
+        if (result.error) {
+            await replyContainer(interaction, "Lift Warn", [`An error happened while trying to lift a warn for ${getUsername(targetUser)}.\nCase ID: #${caseId}\nError: ${result.desc}`], "warn");
+            return;
+        } else {
+            await replyContainer(interaction, "Lift Warn", [`Lifted warning for user: ${getUsername(targetUser)}\nCase ID: #${caseId}.`], "info");
+        }
+
+        const container = await containerMaker(interaction, reason, "liftwarn");
+        try {
+            await targetUser.send({
+                embeds: [container]
+            });
+        } catch (error) {
+            await moderateContainer(interaction.client, interaction.guild.id, "info", `I tried lifting a warning for ${getUsername(targetUser)}, but I could not DM them!`);
+        }
+
+        await moderateContainer(interaction.client, interaction.guild.id, "liftwarn", `${reason}.`, null, interaction.user, targetUser, caseId);
     },
 };
