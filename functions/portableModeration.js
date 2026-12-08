@@ -1,3 +1,4 @@
+const { queryLegacyRules, queryGuildChannels } = require("./legacyModeration.js");
 const { Sequelize, DataTypes, Transaction } = require("sequelize");
 const { EmbedBuilder } = require("discord.js");
 
@@ -155,13 +156,20 @@ const containerMaker = async function (interaction, reason, action) {
 const moderateContainer = async function (client, guildId, type, description, message, moderator, target, caseId) {
     try {
         await init();
-        const config = await Config.findByPk(guildId);
-        if (!config?.logChannel) {
+        if (message && (await queryLegacyRules(message)).bypassLogging) {
             return;
         }
-        const channel = await client.channels.fetch(config.logChannel);
-        if (!channel || channel.guildId !== guildId || !channel.isTextBased()) {
+        const config = await Config.findByPk(guildId);
+        const guild = client.guilds.cache.get(guildId);
+        if (!guild) {
             return;
+        }
+        const channels = await queryGuildChannels(guild, "modlog");
+        if (config?.logChannel && !channels.some(channel => channel.id === config.logChannel)) {
+            const channel = await guild.channels.fetch(config.logChannel).catch(() => null);
+            if (channel?.isTextBased()) {
+                channels.push(channel);
+            }
         }
         let content = type + ": " + description;
         if (moderator) {
@@ -176,7 +184,13 @@ const moderateContainer = async function (client, guildId, type, description, me
         if (message) {
             content += "\nChannel: " + message.channelId;
         }
-        await channel.send({ content: content.slice(0, 1900), allowedMentions: { parse: [] } });
+        for (const channel of channels) {
+            try {
+                await channel.send({ content: content.slice(0, 1900), allowedMentions: { parse: [] } });
+            } catch (error) {
+                console.error("Moderation logging failed:", error.message);
+            }
+        }
     } catch (error) {
         console.error("Moderation log failed", error);
     }

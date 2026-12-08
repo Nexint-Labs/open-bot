@@ -1,3 +1,4 @@
+const { queryLegacyRules, queryMemberMessages } = require("./legacyModeration.js");
 const { querySettings, createModerationCase, moderateContainer, containerMaker } = require("./portableModeration.js");
 const { trackSpam } = require("./spamTracker.js");
 const { detectWordFilter } = require("./wordFilter.js");
@@ -75,6 +76,13 @@ const moderateMessage = async function (msg, isEdit = false) {
         return;
     }
     const config = await querySettings(msg.guildId);
+    const legacy = await queryLegacyRules(msg);
+    if (legacy.links) {
+        config.links = true;
+    }
+    if (legacy.invite) {
+        config.invite = true;
+    }
 
     if (!isEdit && config.honeypot === msg.channelId) {
         const key = msg.guildId + ":" + msg.author.id;
@@ -119,7 +127,7 @@ const moderateMessage = async function (msg, isEdit = false) {
         reason = checkLinks(msg.content, config, msg);
     }
     if (reason === null) {
-        const rules = [];
+        const rules = legacy.words;
         for (const name of Object.keys(config)) {
             if (name.startsWith("word:") && config[name]) {
                 rules.push(config[name]);
@@ -140,22 +148,38 @@ const moderateMessage = async function (msg, isEdit = false) {
 
 const sendMemberMessage = async function (member, name) {
     const config = await querySettings(member.guild.id);
-    const settings = config[name];
-    if (!settings) {
-        return;
+    const entries = await queryMemberMessages(member.guild.id, name);
+    if (config[name]) {
+        let found = false;
+        for (const entry of entries) {
+            if (entry.channelId === config[name].channelId) {
+                entry.message = config[name].message;
+                found = true;
+            }
+        }
+        if (!found) {
+            entries.push(config[name]);
+        }
     }
-    const channel = await member.guild.channels.fetch(settings.channelId).catch(() => null);
-    if (!channel?.isTextBased()) {
-        return;
-    }
+
     const values = {
         user: member.toString(),
         username: member.displayName,
         server: member.guild.name,
         membercount: String(member.guild.memberCount)
     };
-    const content = settings.message.replace(/\$\{(user|username|server|membercount)\}/gi, (match, name) => values[name.toLowerCase()]);
-    await channel.send({ content: content.slice(0, 2000), allowedMentions: { parse: [] } });
+    for (const entry of entries) {
+        const channel = await member.guild.channels.fetch(entry.channelId).catch(() => null);
+        if (!channel?.isTextBased()) {
+            continue;
+        }
+        const content = entry.message.replace(/\$\{(user|username|server|membercount)\}/gi, (match, name) => values[name.toLowerCase()]);
+        try {
+            await channel.send({ content: content.slice(0, 2000), allowedMentions: { parse: [], users: [member.id] } });
+        } catch (error) {
+            console.error("Member message failed:", error.message);
+        }
+    }
 };
 
 module.exports = { moderateMessage, sendMemberMessage };
