@@ -232,6 +232,7 @@ module.exports = {
             await miscinfo.destroy({ where: { userId: interaction.user.id } })
             await work.destroy({ where: { userId: interaction.user.id } })
             await require('../../functions/currency.js').deleteItems(interaction.user.id);
+            await require('../../functions/legacyActions.js').deleteActions(interaction.user.id);
 
             await optOut.create({
                 author: interaction.user.id,
