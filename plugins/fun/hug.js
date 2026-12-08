@@ -1,3 +1,4 @@
+const { gainAction } = require("../../functions/actionCounter.js");
 const { SlashCommandBuilder, MessageFlags, EmbedBuilder } = require('discord.js');
 
 const Sequelize = require('sequelize');
@@ -102,29 +103,11 @@ module.exports = {
 		let findHugs;
 		let description = `One of you has opted out of data collection.`;
 		if (!optedOut) {
-			findHugs = await hugs.findOne({
-				where: {
-					userId: interaction.user.id,
-					huggedId: interaction.options.getUser("user").id
-				}
-			});
-			if (findHugs === null) {
-				await hugs.create({
-					userId: interaction.user.id,
-					huggedId: interaction.options.getUser("user").id,
-					value: 1
-				});
-				findHugs = await hugs.findOne({
-					where: {
-						userId: interaction.user.id,
-						huggedId: interaction.options.getUser("user").id
-					}
-				});
-			} else {
-				findHugs.value += 1;
-				await findHugs.save();
-			}
-			description = `${interaction.user.displayName} has hugged ${interaction.options.getUser("user").displayName} ${findHugs.value} time(s)!`;
+            findHugs = await gainAction(hugs, {
+                userId: interaction.user.id,
+                huggedId: interaction.options.getUser("user").id
+            });
+            description = `${interaction.user.displayName} has hugged ${interaction.options.getUser("user").displayName} ${findHugs.value} time(s)!`;
 		}
 		const hugEmbed = new EmbedBuilder()
 			.setColor(infoColor)
