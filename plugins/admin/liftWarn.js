@@ -37,9 +37,7 @@ module.exports = {
         const targetMember =
             interaction.options.getMember("user") ??
             await interaction.guild.members.fetch(targetUser.id).catch(() => null);
-        const reason = "Warning lifted by a moderator."; else {
-            reason = interaction.options.getString('reason');
-        }
+        const reason = "Warning lifted by a moderator.";
 
         const perms = await checkPerms(interaction, "warn", targetUser, targetMember);
         if (perms.error) {
